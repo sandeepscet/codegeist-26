@@ -9,6 +9,7 @@ import * as mockupService from '../services/mockupService.js';
 import * as developmentReadyService from '../services/developmentReadyService.js';
 import * as jiraTransitionService from '../services/jiraTransitionService.js';
 import { appendActivity } from '../services/activityService.js';
+import * as productContextService from '../services/productContextService.js';
 
 const Resolver = [ResolverModule, ResolverModule?.default, ResolverModule?.default?.default]
   .find((candidate) => typeof candidate === 'function');
@@ -305,6 +306,42 @@ resolver.define('transitionToStatus', async (request) => {
       }
     }
     return result;
+  } catch (err) {
+    return { error: err.message || 'Internal error' };
+  }
+});
+
+resolver.define('searchProductContext', async (request) => {
+  try {
+    const { issueId, jql, issueKey } = request.payload || {};
+    return productContextService.searchProductContext(issueId, jql, issueKey);
+  } catch (err) {
+    return { error: err.message || 'Internal error' };
+  }
+});
+
+resolver.define('searchConfluenceEvidence', async (request) => {
+  try {
+    const { cql } = request.payload || {};
+    return productContextService.searchConfluenceEvidence(cql);
+  } catch (err) {
+    return { error: err.message || 'Internal error' };
+  }
+});
+
+resolver.define('saveEvidence', async (request) => {
+  try {
+    const { issueId, evidence } = request.payload || {};
+    return productContextService.saveEvidence(issueId, evidence);
+  } catch (err) {
+    return { error: err.message || 'Internal error' };
+  }
+});
+
+resolver.define('recommendApproach', async (request) => {
+  try {
+    const { issueId, requirementContent, evidence } = request.payload || {};
+    return productContextService.recommendApproach(issueId, requirementContent, evidence);
   } catch (err) {
     return { error: err.message || 'Internal error' };
   }

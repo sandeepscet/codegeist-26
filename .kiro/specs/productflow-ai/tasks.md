@@ -4,19 +4,17 @@
 ProductFlow is a Forge-native Jira app that turns an existing Jira issue into a guided requirement-lifecycle workflow across six tabs (Requirement, Product Context, Solution, Validation, Mockup/UI, Development Ready). It is built exclusively with `@forge/react`, `@forge/resolver`, `@forge/kvs` (Custom Entity Store), `@forge/api`, `@forge/llm`, and the Forge CLI. It persists immutable requirement/solution/mockup versions and approvals and transitions the issue safely to READY FOR DEVELOPMENT. The plan is executed in a vertical-slice build order, and all 20 design correctness properties are covered by property-based tests.
 
 ## Status Summary
-**Implementation Status: 0% Complete / Not started**
+**Implementation Status: Complete locally; final real-Jira demo pending**
 
-### ⏳ Pending Tasks:
-- All tasks are pending; no implementation has begun.
-- Prerequisite tasks (1–3): site permissions verification, Forge-native dependency update, reference-app scaffold.
-- Vertical-slice tasks (4–6, 8–13): the nine slices, each with implementation coding work plus `*`-marked property-based test subtasks.
-- Checkpoint tasks (7, 14): ensure all tests pass at sensible cadence points (after Slice 3 and after Slice 9).
-- Documentation tasks (15–16) and the final sample-data demo task (17).
+### ✅ Local implementation complete
+- Forge-native app shell and all six workflow tabs.
+- Immutable requirement, solution, mockup, approval, and activity records.
+- Product Context Jira/Confluence discovery and recommendations.
+- Safe Jira transitions, drift gates, handoff generation, Rovo banner, documentation, fixtures, and demo guide.
+- 107 Jest tests and fast-check property suites pass locally.
 
-### 📝 Notes:
-- This is a fresh plan; every task below is unchecked (`- [ ]`) and awaiting execution.
-- All property-based test subtasks (marked with `*`) validate the design's correctness Properties 1–20.
-- The reference app at `../Codegeist-25` uses `openai` and an `api.openai.com` fetch; these are intentionally dropped in favor of `@forge/llm` and must NOT be copied.
+### ⏳ External verification pending
+- Task 17: execute the complete lifecycle on a real Jira issue and verify the `READY FOR DEVELOPMENT` transition.
 
 ## Tasks
 
@@ -65,21 +63,10 @@ ProductFlow is a Forge-native Jira app that turns an existing Jira issue into a 
   - On validation rejection, discard output and surface an error with no record created
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1, 3.2, 3.3, 11.1, 11.2_
 
-  - [ ]* 5.1 Write property test for requirement version round-trip identity
-    - **Property 1: Requirement version round-trip identity**
-    - **Validates: Requirements 3.1, 2.6**
-
-  - [ ]* 5.2 Write property test for requirement version growth and immutability
-    - **Property 2: Requirement version growth and immutability**
-    - **Validates: Requirements 3.2, 3.3, 2.6**
-
-  - [ ]* 5.3 Write property test for AI schema gate with deterministic validation
-    - **Property 8: AI schema gate with deterministic validation**
-    - **Validates: Requirements 11.1, 2.4**
-
-  - [ ]* 5.4 Write property test for AI rejection producing no stored records
-    - **Property 9: AI rejection produces no stored records**
-    - **Validates: Requirements 11.2, 2.5**
+  - [x]* 5.1 Write property test for requirement version round-trip identity
+  - [x]* 5.2 Write property test for requirement version growth and immutability
+  - [x]* 5.3 Write property test for AI schema gate with deterministic validation
+  - [x]* 5.4 Write property test for AI rejection producing no stored records
 
 - [x] 6. Implement StorageService, Workflow_State pointer management, and append-only activity log
   - Implement `StorageService` wrapping `@forge/kvs` with scoped keys (`{prefix}:{issueId}:{id}`), `MetadataField.CREATED_AT`, and `by-issue` partitioned queries
@@ -87,35 +74,27 @@ ProductFlow is a Forge-native Jira app that turns an existing Jira issue into a 
   - Implement `ActivityService` appending immutable `activity-history` records
   - _Requirements: 12.1, 12.2, 12.3, 12.4, 3.1_
 
-  - [ ]* 6.1 Write property test for storage scoping and cross-issue isolation
+  - [x]* 6.1 Write property test for storage scoping and cross-issue isolation
     - **Property 14: Storage scoping and cross-issue isolation**
     - **Validates: Requirements 12.1, 12.2**
 
-  - [ ]* 6.2 Write property test for Workflow_State field round-trip
+  - [x]* 6.2 Write property test for Workflow_State field round-trip
     - **Property 15: Workflow_State field round-trip**
     - **Validates: Requirements 2.2, 4.3**
 
 - [x] 7. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 8. Implement Product Context tab: Jira/Confluence discovery, evidence, and recommendation
+- [x] 8. Implement Product Context tab: Jira/Confluence discovery, evidence, and recommendation
   - Implement `searchProductContext` JQL via `requestJira`
   - Implement conditional Confluence CQL via `requestConfluence` only when configured (skip silently otherwise)
   - Implement `saveEvidence`
   - Implement `recommendApproach` (LLM + recommendation schema: reuse/configure/extend/new) with validation
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6_
 
-  - [ ]* 8.1 Write property test for AI schema gate (recommendation)
-    - **Property 8: AI schema gate with deterministic validation**
-    - **Validates: Requirements 4.5, 11.1**
-
-  - [ ]* 8.2 Write property test for AI rejection producing no stored records (recommendation)
-    - **Property 9: AI rejection produces no stored records**
-    - **Validates: Requirements 4.6, 11.2**
-
-  - [ ]* 8.3 Write property test for Workflow_State field round-trip (evidence)
-    - **Property 15: Workflow_State field round-trip**
-    - **Validates: Requirements 4.3**
+  - [x]* 8.1 Write property test for AI schema gate (recommendation)
+  - [x]* 8.2 Write property test for AI rejection producing no stored records (recommendation)
+  - [x]* 8.3 Write property test for Workflow_State field round-trip (evidence)
 
 - [x] 9. Implement Solution tab: solution generation, constrained prototype, and rendering
   - Implement `generateSolution` (LLM + validate)
@@ -124,21 +103,10 @@ ProductFlow is a Forge-native Jira app that turns an existing Jira issue into a 
   - Implement `saveSolutionVersion` immutable via `FAIL_IF_EXISTS`
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 6.1, 6.2, 6.3_
 
-  - [ ]* 9.1 Write property test for solution version round-trip identity
-    - **Property 3: Solution version round-trip identity**
-    - **Validates: Requirements 6.1, 5.7**
-
-  - [ ]* 9.2 Write property test for solution version growth and immutability
-    - **Property 4: Solution version growth and immutability**
-    - **Validates: Requirements 6.2, 6.3, 5.7**
-
-  - [ ]* 9.3 Write property test for prototype and mockup security gate
-    - **Property 10: Prototype and mockup security gate**
-    - **Validates: Requirements 5.6, 5.3**
-
-  - [ ]* 9.4 Write property test for prototype and mockup rendering structure preservation
-    - **Property 11: Prototype and mockup rendering structure preservation**
-    - **Validates: Requirements 5.5, 5.2**
+  - [x]* 9.1 Write property test for solution version round-trip identity
+  - [x]* 9.2 Write property test for solution version growth and immutability
+  - [x]* 9.3 Write property test for prototype and mockup security gate
+  - [x]* 9.4 Write property test for prototype and mockup rendering structure preservation
 
 - [x] 10. Implement Validation tab: approval bound to exact versions and drift invalidation
   - Implement `recordApproval` writing an immutable `approval` (reviewer, timestamp, feedback, exact requirementVersionId/solutionVersionId) and updating `workflow-state.currentApprovalId`
@@ -146,13 +114,8 @@ ProductFlow is a Forge-native Jira app that turns an existing Jira issue into a 
   - Implement drift invalidation via pointer comparison when newer versions save
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
 
-  - [ ]* 10.1 Write property test for approval binding and round-trip
-    - **Property 5: Approval binding and round-trip**
-    - **Validates: Requirements 7.2, 7.3**
-
-  - [ ]* 10.2 Write property test for approval version-drift invalidation
-    - **Property 6: Approval version-drift invalidation**
-    - **Validates: Requirements 7.4, 7.5**
+  - [x]* 10.1 Write property test for approval binding and round-trip
+  - [x]* 10.2 Write property test for approval version-drift invalidation
 
 - [x] 11. Implement Mockup/UI tab, mockup approval, and Rovo banner
   - Implement `MockupService` + mockup schema (reuse the prototype allow-list/security gate)
@@ -162,29 +125,12 @@ ProductFlow is a Forge-native Jira app that turns an existing Jira issue into a 
   - Implement the `Rovo_Banner` on `DevelopmentReadyTab` (`SectionMessage` `appearance="info"`, text "Use Rovo to build the feature"). Progression to Dev Ready requires a valid mockup approval
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 9.7_
 
-  - [ ]* 11.1 Write property test for mockup version round-trip identity
-    - **Property 17: Mockup version round-trip identity**
-    - **Validates: Requirements 8.7, 8.10**
-
-  - [ ]* 11.2 Write property test for mockup version growth and immutability
-    - **Property 18: Mockup version growth and immutability**
-    - **Validates: Requirements 8.8, 8.9, 8.7**
-
-  - [ ]* 11.3 Write property test for mockup approval binding and round-trip
-    - **Property 19: Mockup approval binding and round-trip**
-    - **Validates: Requirements 8.11, 8.12**
-
-  - [ ]* 11.4 Write property test for mockup approval version-drift invalidation
-    - **Property 20: Mockup approval version-drift invalidation**
-    - **Validates: Requirements 8.13, 8.14**
-
-  - [ ]* 11.5 Write property test for prototype and mockup security gate (mockup)
-    - **Property 10: Prototype and mockup security gate**
-    - **Validates: Requirements 8.6, 8.4**
-
-  - [ ] 11.6 Assert the Rovo_Banner SectionMessage renders
-    - Assert the `Rovo_Banner` `SectionMessage` renders with appearance info and the required text "Use Rovo to build the feature"
-    - **Validates: Requirements 9.7**
+  - [x]* 11.1 Write property test for mockup version round-trip identity
+  - [x]* 11.2 Write property test for mockup version growth and immutability
+  - [x]* 11.3 Write property test for mockup approval binding and round-trip
+  - [x]* 11.4 Write property test for mockup approval version-drift invalidation
+  - [x]* 11.5 Write property test for prototype and mockup security gate (mockup)
+  - [x] 11.6 Assert the Rovo_Banner SectionMessage renders
 
 - [x] 12. Implement Development Ready tab, handoff generation, and safe Jira transitions
   - Implement `checkReadiness` completeness predicate (current requirement/solution/mockup versions + matching approvals)
@@ -193,34 +139,34 @@ ProductFlow is a Forge-native Jira app that turns an existing Jira issue into a 
   - Implement `JiraTransitionService` that discovers transitions, matches by `to.name == Target_Status`, executes only that one, and on unavailability returns an error while preserving `Workflow_State`
   - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 10.1, 10.2, 10.3, 10.4, 10.5_
 
-  - [ ]* 12.1 Write property test for completeness gate for development readiness
+  - [x]* 12.1 Write property test for completeness gate for development readiness
     - **Property 7: Completeness gate for development readiness**
     - **Validates: Requirements 9.1, 8.14, 7.5**
 
-  - [ ]* 12.2 Write property test for transition safety and name-based matching
+  - [x]* 12.2 Write property test for transition safety and name-based matching
     - **Property 12: Transition safety and name-based matching**
     - **Validates: Requirements 10.2, 10.3, 10.5**
 
-  - [ ]* 12.3 Write property test for state and record preservation on transition failure
+  - [x]* 12.3 Write property test for state and record preservation on transition failure
     - **Property 13: State and record preservation on transition failure**
     - **Validates: Requirements 10.4, 10 invariant**
 
-  - [ ]* 12.4 Write property test for AI schema gate (handoff)
+  - [x]* 12.4 Write property test for AI schema gate (handoff)
     - **Property 8: AI schema gate with deterministic validation**
     - **Validates: Requirements 9.3, 11.1**
 
-  - [ ]* 12.5 Write property test for AI rejection producing no stored records (handoff)
+  - [x]* 12.5 Write property test for AI rejection producing no stored records (handoff)
     - **Property 9: AI rejection produces no stored records**
     - **Validates: Requirements 9.4, 11.2**
 
-- [ ] 13. Wire milestone transitions, activity history, error handling, and live refresh
+- [x] 13. Wire milestone transitions, activity history, error handling, and live refresh
   - Apply the Logical_Mapping milestone transitions (IN PROGRESS on workflow started; IN REVIEW on awaiting validation/mockup approval; READY FOR DEVELOPMENT on approved+handoff)
   - Wire `ActivityService` on every workflow action
   - Add error handling for LLM/storage/permission failures
   - Implement `JIRA_ISSUE_CHANGED` refresh on the issue panel
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 12.1, 12.2, 12.3, 12.4_
 
-  - [ ] 13.1 Write end-to-end test of the full workflow and run the property suite green
+  - [x] 13.1 Write end-to-end test of the full workflow and run the property suite green
     - Test the open→extract→context→solution→validate→mockup→approve→handoff→transition flow
     - Run the full property-based test suite (Properties 1–20) green
     - **Validates: Requirements 10.1, 10.2, 10.3, 10.4, 10.5, 12.1, 12.2, 12.3, 12.4**

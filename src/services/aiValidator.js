@@ -277,6 +277,44 @@ export function validateHandoff(text) {
 }
 
 // ---------------------------------------------------------------------------
+// Recommendation schema
+// ---------------------------------------------------------------------------
+
+const recommendationSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['recommendation', 'rationale', 'evidenceKeys'],
+  properties: {
+    recommendation: { type: 'string', enum: ['reuse', 'configure', 'extend', 'new'] },
+    rationale: { type: 'string' },
+    evidenceKeys: { type: 'array', items: { type: 'string' } }
+  }
+};
+
+const validateRecommendationSchema = ajv.compile(recommendationSchema);
+
+/** Parses and validates a grounded product-context recommendation. */
+export function validateRecommendation(text) {
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (e) {
+    return { valid: false, errors: [`Invalid JSON: ${e.message}`] };
+  }
+
+  const ok = validateRecommendationSchema(parsed);
+  if (!ok) {
+    return {
+      valid: false,
+      errors: (validateRecommendationSchema.errors || []).map(
+        (err) => `${err.instancePath || '/'} ${err.message}`
+      )
+    };
+  }
+  return { valid: true, data: parsed };
+}
+
+// ---------------------------------------------------------------------------
 // Dispatch helper
 // ---------------------------------------------------------------------------
 
@@ -293,6 +331,7 @@ export function validateWithSchema(text, schemaName) {
     case 'solution':    return validateSolution(text);
     case 'prototype':   return validatePrototype(text);
     case 'mockup':      return validateMockup(text);
+    case 'recommendation': return validateRecommendation(text);
     case 'handoff':     return validateHandoff(text);
     default:
       return { valid: false, errors: [`Unknown schema name: ${schemaName}`] };

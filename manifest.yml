@@ -40,6 +40,7 @@ permissions:
     - write:jira-work
     - read:jira-user
     - storage:app
+    - search:confluence
 
 app:
   id: ari:cloud:ecosystem::app/680f4299-31a9-4051-a776-a69ae85c9f2c

@@ -1,0 +1,12 @@
+{
+  "customerNotes": "Customers need a Jira-native release-readiness panel. Must show blockers, warnings, assignees, next action, daily or one-time reminders, overdue/complete/not-started labels, audit activity, pagination, and permission-safe details. Success: 30% fewer missed release items and 50% faster readiness review.",
+  "jiraEvidence": [
+    { "key": "REL-101", "summary": "Add release checklist to delivery issues", "status": "DONE" },
+    { "key": "REL-118", "summary": "Send overdue task reminders", "status": "IN REVIEW" },
+    { "key": "SUP-204", "summary": "Release status summary in issue detail", "status": "IN PROGRESS" }
+  ],
+  "confluenceEvidence": [
+    { "title": "Release Management Standard", "excerpt": "All blockers must be resolved and the delivery lead must approve before release." },
+    { "title": "Jira Automation Guidelines", "excerpt": "Automations must be auditable and must not change issue status automatically." }
+  ]
+}

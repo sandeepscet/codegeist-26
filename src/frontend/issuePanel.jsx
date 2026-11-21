@@ -15,7 +15,7 @@ export const IssuePanel = () => {
   const [error, setError] = useState(null);
 
   const loadWorkflow = (ctx) => {
-    const issueId = ctx?.extension?.issue?.id;
+    const issueId = ctx?.extension?.issue?.id || ctx?.issue?.id;
     if (!issueId) return;
 
     Promise.all([
@@ -54,8 +54,9 @@ export const IssuePanel = () => {
     <Stack>
       <Heading size="small">ProductFlow</Heading>
       <Lozenge appearance="inprogress">{workflow.status || 'TODO'}</Lozenge>
-      <Text>{workflow.issueContext?.summary || 'Current requirement'}</Text>
-      <Text>Next action: {workflow.nextAction}</Text>
+      <Text>{workflow.issueContext?.summary || 'Open ProductFlow to begin'}</Text>
+      <Text>Next action: {workflow.nextAction || 'Extract and save a requirement'}</Text>
+      <Text>Open the issue action menu and choose “Open ProductFlow”.</Text>
     </Stack>
   );
 };
