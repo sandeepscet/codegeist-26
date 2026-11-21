@@ -40,18 +40,15 @@ permissions:
     - write:jira-work
     - read:jira-user
     - storage:app
-    # Confluence discovery is optional and only runs when configured (Req 4.2)
-    - read:confluence-content:confluence
 
 app:
-  id: ari:cloud:ecosystem::app/b3f1c2a4-5d6e-7f8a-9b0c-1d2e3f4a5b6c
+  id: ari:cloud:ecosystem::app/680f4299-31a9-4051-a776-a69ae85c9f2c
   runtime:
     name: nodejs22.x
     memoryMB: 256
     architecture: arm64
   storage:
     entities:
-      # Mutable singleton: one record per issue, updated in place (OVERRIDE).
       - name: workflow-state
         attributes:
           issueId:
@@ -84,8 +81,6 @@ app:
               - issueId
             range:
               - updatedAt
-
-      # Immutable: write-once via FAIL_IF_EXISTS (version immutability, Req 3)
       - name: requirement-version
         attributes:
           issueId:
@@ -108,8 +103,6 @@ app:
               - issueId
             range:
               - createdAt
-
-      # Immutable: solution + prototype schema (Req 6)
       - name: solution-version
         attributes:
           issueId:
@@ -136,8 +129,6 @@ app:
               - issueId
             range:
               - createdAt
-
-      # Immutable: UI mockup (Req 8)
       - name: mockup-version
         attributes:
           issueId:
@@ -162,8 +153,6 @@ app:
               - issueId
             range:
               - createdAt
-
-      # Immutable: requirement+solution approval bound to exact versions (Req 7)
       - name: approval
         attributes:
           issueId:
@@ -190,8 +179,6 @@ app:
               - issueId
             range:
               - createdAt
-
-      # Immutable: mockup approval bound to exact mockup version (Req 8)
       - name: mockup-approval
         attributes:
           issueId:
@@ -216,8 +203,6 @@ app:
               - issueId
             range:
               - createdAt
-
-      # Immutable: append-only activity log (Req 12)
       - name: activity-history
         attributes:
           issueId:
