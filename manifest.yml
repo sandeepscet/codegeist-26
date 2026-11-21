@@ -1,0 +1,240 @@
+# ProductFlow AI — Forge manifest
+# NOTE: the app id below is a placeholder. Run `forge register` to replace it with a real ARI.
+modules:
+  jira:issuePanel:
+    - key: productflow-issue-panel
+      title: ProductFlow
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+
+  jira:issueAction:
+    - key: productflow-open-action
+      title: Open ProductFlow
+      resource: workflow-modal
+      resolver:
+        function: resolver
+      render: native
+      viewportSize: large
+
+  function:
+    - key: resolver
+      handler: index.handler
+
+  llm:
+    - key: productflow-llm
+      model:
+        - claude
+
+resources:
+  - key: issue-panel
+    path: src/frontend/issuePanel.jsx
+  - key: workflow-modal
+    path: src/frontend/workflowModal.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+    # Confluence discovery is optional and only runs when configured (Req 4.2)
+    - read:confluence-content:confluence
+
+app:
+  id: ari:cloud:ecosystem::app/b3f1c2a4-5d6e-7f8a-9b0c-1d2e3f4a5b6c
+  runtime:
+    name: nodejs22.x
+    memoryMB: 256
+    architecture: arm64
+  storage:
+    entities:
+      # Mutable singleton: one record per issue, updated in place (OVERRIDE).
+      - name: workflow-state
+        attributes:
+          issueId:
+            type: string
+          status:
+            type: string
+          activeTab:
+            type: any
+          currentRequirementVersionId:
+            type: any
+          currentSolutionVersionId:
+            type: any
+          currentApprovalId:
+            type: any
+          currentMockupVersionId:
+            type: any
+          currentMockupApprovalId:
+            type: any
+          customerNotes:
+            type: any
+          selectedEvidence:
+            type: any
+          completedSteps:
+            type: any
+          updatedAt:
+            type: integer
+        indexes:
+          - name: by-issue
+            partition:
+              - issueId
+            range:
+              - updatedAt
+
+      # Immutable: write-once via FAIL_IF_EXISTS (version immutability, Req 3)
+      - name: requirement-version
+        attributes:
+          issueId:
+            type: string
+          versionId:
+            type: string
+          createdAt:
+            type: integer
+          createdBy:
+            type: string
+          content:
+            type: any
+          customerNotes:
+            type: any
+          issueSnapshot:
+            type: any
+        indexes:
+          - name: by-issue
+            partition:
+              - issueId
+            range:
+              - createdAt
+
+      # Immutable: solution + prototype schema (Req 6)
+      - name: solution-version
+        attributes:
+          issueId:
+            type: string
+          versionId:
+            type: string
+          createdAt:
+            type: integer
+          createdBy:
+            type: string
+          requirementVersionId:
+            type: string
+          description:
+            type: any
+          prototypeSchema:
+            type: any
+          contextEvidence:
+            type: any
+          recommendation:
+            type: any
+        indexes:
+          - name: by-issue
+            partition:
+              - issueId
+            range:
+              - createdAt
+
+      # Immutable: UI mockup (Req 8)
+      - name: mockup-version
+        attributes:
+          issueId:
+            type: string
+          versionId:
+            type: string
+          createdAt:
+            type: integer
+          createdBy:
+            type: string
+          requirementVersionId:
+            type: string
+          solutionVersionId:
+            type: string
+          mockupSchema:
+            type: any
+          notes:
+            type: any
+        indexes:
+          - name: by-issue
+            partition:
+              - issueId
+            range:
+              - createdAt
+
+      # Immutable: requirement+solution approval bound to exact versions (Req 7)
+      - name: approval
+        attributes:
+          issueId:
+            type: string
+          approvalId:
+            type: string
+          createdAt:
+            type: integer
+          reviewerId:
+            type: string
+          reviewerName:
+            type: string
+          decision:
+            type: string
+          feedback:
+            type: any
+          requirementVersionId:
+            type: string
+          solutionVersionId:
+            type: string
+        indexes:
+          - name: by-issue
+            partition:
+              - issueId
+            range:
+              - createdAt
+
+      # Immutable: mockup approval bound to exact mockup version (Req 8)
+      - name: mockup-approval
+        attributes:
+          issueId:
+            type: string
+          approvalId:
+            type: string
+          createdAt:
+            type: integer
+          reviewerId:
+            type: string
+          reviewerName:
+            type: string
+          decision:
+            type: string
+          feedback:
+            type: any
+          mockupVersionId:
+            type: string
+        indexes:
+          - name: by-issue
+            partition:
+              - issueId
+            range:
+              - createdAt
+
+      # Immutable: append-only activity log (Req 12)
+      - name: activity-history
+        attributes:
+          issueId:
+            type: string
+          activityId:
+            type: string
+          createdAt:
+            type: integer
+          action:
+            type: string
+          actorId:
+            type: string
+          details:
+            type: any
+        indexes:
+          - name: by-issue
+            partition:
+              - issueId
+            range:
+              - createdAt

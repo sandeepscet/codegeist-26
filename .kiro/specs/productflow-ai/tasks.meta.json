@@ -1,0 +1,149 @@
+{
+  "pbtResults": {
+    "5.1 Write property test for requirement version round-trip identity": {
+      "status": "passed",
+      "lastRunTimestamp": 1795256421310
+    },
+    "5.2 Write property test for requirement version growth and immutability": {
+      "status": "passed",
+      "lastRunTimestamp": 1795256424689
+    },
+    "5.3 Write property test for AI schema gate with deterministic validation": {
+      "status": "passed",
+      "lastRunTimestamp": 1795256428203
+    },
+    "5.4 Write property test for AI rejection producing no stored records": {
+      "status": "passed",
+      "lastRunTimestamp": 1795256431591
+    },
+    "6.1 Write property test for storage scoping and cross-issue isolation": {
+      "status": "passed",
+      "lastRunTimestamp": 1795256580576
+    },
+    "6.2 Write property test for Workflow_State field round-trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795256583692
+    },
+    "10.1 Write property test for approval binding and round-trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795257966856
+    },
+    "10.2 Write property test for approval version-drift invalidation": {
+      "status": "passed",
+      "lastRunTimestamp": 1795257970626
+    },
+    "12.1 Write property test for completeness gate for development readiness": {
+      "status": "passed",
+      "lastRunTimestamp": 1795259783197
+    },
+    "12.2 Write property test for transition safety and name-based matching": {
+      "status": "passed",
+      "lastRunTimestamp": 1795259787094
+    },
+    "12.3 Write property test for state and record preservation on transition failure": {
+      "status": "passed",
+      "lastRunTimestamp": 1795259792301
+    },
+    "12.4 Write property test for AI schema gate (handoff)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795259796147
+    },
+    "12.5 Write property test for AI rejection producing no stored records (handoff)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795259800712
+    }
+  },
+  "executionHistory": {
+    "5. Implement Requirement tab, AI extraction, and immutable requirement versions": [
+      {
+        "executionId": "2a68fb04-aa3d-4ff2-9df9-26d123fdcc90",
+        "chatSessionId": "sess_a9cda9b7-a9d6-4574-a7e2-e9f0e4e634e6",
+        "timestamp": 1795256185435
+      },
+      {
+        "executionId": "2a68fb04-aa3d-4ff2-9df9-26d123fdcc90",
+        "chatSessionId": "sess_a9cda9b7-a9d6-4574-a7e2-e9f0e4e634e6",
+        "timestamp": 1795256445222
+      }
+    ],
+    "6. Implement StorageService, Workflow_State pointer management, and append-only activity log": [
+      {
+        "executionId": "54f6eb2f-ebdb-435c-bf45-4642eb7398bb",
+        "chatSessionId": "sess_8255db46-f2ca-4831-99a8-0d4c6975502b",
+        "timestamp": 1795256457328
+      },
+      {
+        "executionId": "54f6eb2f-ebdb-435c-bf45-4642eb7398bb",
+        "chatSessionId": "sess_8255db46-f2ca-4831-99a8-0d4c6975502b",
+        "timestamp": 1795256594566
+      }
+    ],
+    "7. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "5cc0b2fe-0699-4c15-b7c7-b00c7e656fc9",
+        "chatSessionId": "sess_5a0c5cdf-2495-4549-b340-a49affd26840",
+        "timestamp": 1795256605210
+      },
+      {
+        "executionId": "5cc0b2fe-0699-4c15-b7c7-b00c7e656fc9",
+        "chatSessionId": "sess_5a0c5cdf-2495-4549-b340-a49affd26840",
+        "timestamp": 1795256936235
+      }
+    ],
+    "9. Implement Solution tab: solution generation, constrained prototype, and rendering": [
+      {
+        "executionId": "04e14e21-c064-4a30-a7af-fc301575df3b",
+        "chatSessionId": "sess_f49276eb-c736-4146-aa51-2be3c61b4833",
+        "timestamp": 1795256948185
+      },
+      {
+        "executionId": "04e14e21-c064-4a30-a7af-fc301575df3b",
+        "chatSessionId": "sess_f49276eb-c736-4146-aa51-2be3c61b4833",
+        "timestamp": 1795257171625
+      }
+    ],
+    "10. Implement Validation tab: approval bound to exact versions and drift invalidation": [
+      {
+        "executionId": "356968d5-f02b-404d-aa29-d8112fa01826",
+        "chatSessionId": "sess_31e30382-e337-4a87-b0bc-91addabc324a",
+        "timestamp": 1795257807716
+      },
+      {
+        "executionId": "356968d5-f02b-404d-aa29-d8112fa01826",
+        "chatSessionId": "sess_31e30382-e337-4a87-b0bc-91addabc324a",
+        "timestamp": 1795257987855
+      }
+    ],
+    "11. Implement Mockup/UI tab, mockup approval, and Rovo banner": [
+      {
+        "executionId": "95096a61-ddf6-4c0d-a700-8b7a6d9440ac",
+        "chatSessionId": "sess_3fe086c4-24ff-4c69-8db2-a2c53b8e9f57",
+        "timestamp": 1795258003527
+      },
+      {
+        "executionId": "95096a61-ddf6-4c0d-a700-8b7a6d9440ac",
+        "chatSessionId": "sess_3fe086c4-24ff-4c69-8db2-a2c53b8e9f57",
+        "timestamp": 1795259150226
+      }
+    ],
+    "12. Implement Development Ready tab, handoff generation, and safe Jira transitions": [
+      {
+        "executionId": "980cff11-ae41-4da7-9db5-276e6c931301",
+        "chatSessionId": "sess_d62ccfd8-19bf-406d-86d1-db03a110fba4",
+        "timestamp": 1795259167644
+      },
+      {
+        "executionId": "980cff11-ae41-4da7-9db5-276e6c931301",
+        "chatSessionId": "sess_d62ccfd8-19bf-406d-86d1-db03a110fba4",
+        "timestamp": 1795259819418
+      }
+    ],
+    "13. Wire milestone transitions, activity history, error handling, and live refresh": [
+      {
+        "executionId": "06691330-dcae-4b8b-aa1f-404c5972fef7",
+        "chatSessionId": "sess_2cf6eeb6-f8f0-4b37-b48b-64f1a4690fab",
+        "timestamp": 1795261154042
+      }
+    ]
+  }
+}
