@@ -20,7 +20,7 @@ ProductFlow is a Forge-native Jira app that turns an existing Jira issue into a 
 
 ## Tasks
 
-- [ ] 1. Verify site permissions and access on https://codegeist2025sandip.atlassian.net/
+- [x] 1. Verify site permissions and access on https://codegeist2025sandip.atlassian.net/
   - Write a transitions-assertion script that calls `GET /rest/api/3/issue/{key}/transitions` and asserts the TODO→IN PROGRESS→IN REVIEW→READY FOR DEVELOPMENT transitions exist on a test issue
   - Write a permissions/scopes checklist fixture documenting admin ability to approve the `llm` module (major-version Forge upgrade needing admin approval), Jira scopes (read:jira-work, write:jira-work, read:jira-user, storage:app, plus comment/transition scopes), Confluence access if discovery is demoed, forge tunnel/deploy access, and `useProductContext` + `JIRA_ISSUE_CHANGED` availability
   - Note web/Forge-doc research is pre-approved
