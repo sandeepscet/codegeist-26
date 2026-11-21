@@ -1,4 +1,4 @@
-import Resolver from '@forge/resolver';
+import ResolverModule from '@forge/resolver';
 import { getJiraIssueContext } from '../services/jiraContextService.js';
 import { getWorkflowState, saveWorkflowState } from '../services/storageService.js';
 import { createWorkflowState } from '../models/dataModels.js';
@@ -9,6 +9,13 @@ import * as mockupService from '../services/mockupService.js';
 import * as developmentReadyService from '../services/developmentReadyService.js';
 import * as jiraTransitionService from '../services/jiraTransitionService.js';
 import { appendActivity } from '../services/activityService.js';
+
+const Resolver = [ResolverModule, ResolverModule?.default, ResolverModule?.default?.default]
+  .find((candidate) => typeof candidate === 'function');
+
+if (!Resolver) {
+  throw new TypeError('@forge/resolver did not export a Resolver constructor');
+}
 
 const resolver = new Resolver();
 
