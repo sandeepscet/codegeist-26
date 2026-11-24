@@ -1,7 +1,7 @@
 import { kvs } from '@forge/kvs';
 import { callAi } from './aiService.js';
 import { validateMockup } from './aiValidator.js';
-import { mockupVersionKey, mockupApprovalKey, getWorkflowState, updateWorkflowState } from './storageService.js';
+import { mockupVersionKey, mockupApprovalKey, getWorkflowState, updateWorkflowState, forgeTimestamp, omitNullDeclaredFields } from './storageService.js';
 import { isApprovalValid } from './validationService.js';
 import { appendActivity } from './activityService.js';
 
@@ -144,16 +144,16 @@ export async function generateMockup(issueId, createdBy) {
   // Create immutable Mockup_Version record (FAIL_IF_EXISTS, Req 8.7, 8.8, 8.9)
   const versionId = crypto.randomUUID();
   const key = mockupVersionKey(issueId, versionId);
-  const record = {
+  const record = omitNullDeclaredFields({
     issueId,
     versionId,
-    createdAt: Date.now(),
+    createdAt: forgeTimestamp(),
     createdBy: createdBy || null,
     requirementVersionId: currentRequirementVersionId,
     solutionVersionId: currentSolutionVersionId,
     mockupSchema: validation.data,
     notes: ''
-  };
+  });
 
   await kvs.entity('mockup-version').set(key, record, { keyPolicy: 'FAIL_IF_EXISTS' });
 
@@ -167,7 +167,76 @@ export async function generateMockup(issueId, createdBy) {
     // non-fatal
   }
 
-  return { mockupVersionId: versionId };
+  return { mockupVersionId: versionId, mockupSchema: validation.data };
+}
+
+/**
+ * Completes the design review step with an external design link or an explicit
+ * decision that a Figma mockup is not required.
+ */
+export async function completeMockupStep(issueId, { mockupUrl, noMockupRequired } = {}, reviewerId) {
+  if (!issueId) return { error: 'issueId is required' };
+  if (!reviewerId) return { error: 'Unable to identify the current Jira user' };
+  if (noMockupRequired !== true && !mockupUrl) {
+    return { error: 'Enter an HTTPS mockup link or choose No Figma required' };
+  }
+  if (noMockupRequired === true && mockupUrl) {
+    return { error: 'Choose either a mockup link or No Figma required' };
+  }
+
+  if (mockupUrl) {
+    try {
+      if (new URL(mockupUrl).protocol !== 'https:') {
+        return { error: 'Mockup link must use HTTPS' };
+      }
+    } catch (_) {
+      return { error: 'Enter a valid HTTPS mockup link' };
+    }
+  }
+
+  const state = await getWorkflowState(issueId);
+  if (!state?.currentRequirementVersionId) {
+    return { error: 'No current requirement version. Extract a requirement first.' };
+  }
+  if (!state.currentSolutionVersionId) {
+    return { error: 'No current solution version. Generate a solution first.' };
+  }
+  if (!state.currentApprovalId) {
+    return { error: 'Approve the requirement and solution before completing the mockup step.' };
+  }
+
+  const approval = await kvs.entity('approval').get(`ap:${issueId}:${state.currentApprovalId}`);
+  if (!approval || !isApprovalValid(approval, state)) {
+    return { error: 'The current requirement and solution approval is no longer valid.' };
+  }
+
+  const notes = noMockupRequired ? 'No Figma mockup required' : `External mockup: ${mockupUrl}`;
+  const version = await saveMockupVersion(issueId, {
+    requirementVersionId: state.currentRequirementVersionId,
+    solutionVersionId: state.currentSolutionVersionId,
+    notes
+  }, reviewerId);
+  if (version.error) return version;
+
+  const approvalResult = await recordMockupApproval(issueId, {
+    reviewerId,
+    decision: 'approved',
+    feedback: notes
+  });
+  if (approvalResult.error) return approvalResult;
+
+  const completedSteps = Array.isArray(state.completedSteps) ? state.completedSteps : [];
+  const nextCompletedSteps = noMockupRequired
+    ? [...new Set([...completedSteps, 'mockup-not-required'])]
+    : completedSteps.filter((step) => step !== 'mockup-not-required');
+  await updateWorkflowState(issueId, { completedSteps: nextCompletedSteps });
+
+  return {
+    mockupVersionId: version.versionId,
+    approvalId: approvalResult.approvalId,
+    mockupUrl: mockupUrl || null,
+    noMockupRequired: noMockupRequired === true
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -189,16 +258,16 @@ export async function saveMockupVersion(issueId, mockupData, createdBy) {
 
   const versionId = crypto.randomUUID();
   const key = mockupVersionKey(issueId, versionId);
-  const record = {
+  const record = omitNullDeclaredFields({
     issueId,
     versionId,
-    createdAt: Date.now(),
+    createdAt: forgeTimestamp(),
     createdBy: createdBy || null,
     requirementVersionId: mockupData?.requirementVersionId || null,
     solutionVersionId: mockupData?.solutionVersionId || null,
     mockupSchema: mockupData?.mockupSchema || null,
     notes: mockupData?.notes || ''
-  };
+  });
 
   await kvs.entity('mockup-version').set(key, record, { keyPolicy: 'FAIL_IF_EXISTS' });
   await updateWorkflowState(issueId, { currentMockupVersionId: versionId });
@@ -253,16 +322,16 @@ export async function recordMockupApproval(issueId, payload) {
 
   const approvalId = crypto.randomUUID();
   const key = mockupApprovalKey(issueId, approvalId);
-  const record = {
+  const record = omitNullDeclaredFields({
     issueId,
     approvalId,
-    createdAt: Date.now(),
+    createdAt: forgeTimestamp(),
     reviewerId,
     reviewerName: reviewerName || null,
     decision,
     feedback: feedback || '',
     mockupVersionId: currentMockupVersionId
-  };
+  });
 
   await kvs.entity('mockup-approval').set(key, record, { keyPolicy: 'FAIL_IF_EXISTS' });
   await updateWorkflowState(issueId, { currentMockupApprovalId: approvalId });

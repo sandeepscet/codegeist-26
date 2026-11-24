@@ -52,7 +52,6 @@ export const ProductContextTab = ({ issueContext, workflowState }) => {
 
   return (
     <Stack>
-      <Heading size="medium">Product Context</Heading>
       <TextArea label="Jira JQL" value={jql} onChange={(event) => setJql(event.target.value)} />
       <Button isDisabled={busy || !issueId} onClick={searchJira}>Search Jira</Button>
       <TextArea label="Confluence CQL (optional)" value={cql} onChange={(event) => setCql(event.target.value)} />

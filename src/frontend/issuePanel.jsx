@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Heading,
   Lozenge,
   SectionMessage,
   Stack,
@@ -52,11 +51,9 @@ export const IssuePanel = () => {
 
   return (
     <Stack>
-      <Heading size="small">ProductFlow</Heading>
       <Lozenge appearance="inprogress">{workflow.status || 'TODO'}</Lozenge>
       <Text>{workflow.issueContext?.summary || 'Open ProductFlow to begin'}</Text>
       <Text>Next action: {workflow.nextAction || 'Extract and save a requirement'}</Text>
-      <Text>Open the issue action menu and choose “Open ProductFlow”.</Text>
     </Stack>
   );
 };

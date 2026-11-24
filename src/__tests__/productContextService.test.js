@@ -13,6 +13,101 @@ describe('Feature: productflow-ai, Product Context properties', () => {
     jest.resetModules();
   });
 
+  test('Jira evidence search uses the enhanced JQL search endpoint', async () => {
+    const { requestJira } = await import('@forge/api');
+    requestJira.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        issues: [{
+          key: 'AUTH-42',
+          fields: {
+            summary: 'Add Google sign-in',
+            description: 'Support Google authentication.',
+            status: { name: 'Done' },
+            issuetype: { name: 'Story' }
+          }
+        }]
+      })
+    });
+
+    const { searchProductContext } = await import('../services/productContextService.js');
+    const result = await searchProductContext('10001', 'text ~ "Google sign-in"', 'AUTH-1');
+
+    const [requestUrl] = requestJira.mock.calls[0];
+    const [requestPath, queryString] = requestUrl.split('?');
+    const searchParams = new URLSearchParams(queryString);
+    expect(requestPath).toBe('/rest/api/3/search/jql');
+    expect(searchParams.get('jql')).toBe('text ~ "Google sign-in"');
+    expect(searchParams.get('fields')).toBe('summary,description,status,issuetype');
+    expect(searchParams.get('maxResults')).toBe('20');
+    expect(result).toEqual({
+      issues: [{
+        key: 'AUTH-42',
+        summary: 'Add Google sign-in',
+        description: 'Support Google authentication.',
+        status: 'Done',
+        type: 'Story'
+      }]
+    });
+  });
+
+  test('plain Jira search terms are converted to text JQL', async () => {
+    const { requestJira } = await import('@forge/api');
+    requestJira.mockResolvedValue({ ok: true, json: async () => ({ issues: [] }) });
+
+    const { searchProductContext } = await import('../services/productContextService.js');
+    await searchProductContext('10001', 'Google sign-in', 'AUTH-1');
+
+    const [requestUrl] = requestJira.mock.calls[0];
+    const searchParams = new URLSearchParams(requestUrl.split('?')[1]);
+    expect(searchParams.get('jql')).toBe('text ~ "Google sign-in"');
+  });
+
+  test('Jira search includes API validation details on failure', async () => {
+    const { requestJira } = await import('@forge/api');
+    requestJira.mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({ errorMessages: ['Invalid JQL: unknown field'] })
+    });
+
+    const { searchProductContext } = await import('../services/productContextService.js');
+    const result = await searchProductContext('10001', 'project = AUTH', 'AUTH-1');
+
+    expect(result.error).toContain('HTTP 400');
+    expect(result.error).toContain('Invalid JQL: unknown field');
+  });
+
+  test('Confluence evidence search uses an authenticated Forge route', async () => {
+    const { requestConfluence } = await import('@forge/api');
+    requestConfluence.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        results: [{
+          id: '100001',
+          title: 'Identity Provider Standard',
+          excerpt: 'Require proof before linking accounts.',
+          url: '/wiki/spaces/PLAT/pages/100001'
+        }]
+      })
+    });
+
+    const { searchConfluenceEvidence } = await import('../services/productContextService.js');
+    const result = await searchConfluenceEvidence('text ~ "Identity Provider"');
+
+    expect(requestConfluence).toHaveBeenCalledTimes(1);
+    const [requestUrl] = requestConfluence.mock.calls[0];
+    expect(requestUrl.startsWith('/wiki/rest/api/search?')).toBe(true);
+    const queryString = requestUrl.split('?')[1];
+    expect(new URLSearchParams(queryString).get('cql')).toBe('text ~ "Identity Provider"');
+    expect(result.pages).toEqual([{
+      id: '100001',
+      title: 'Identity Provider Standard',
+      excerpt: 'Require proof before linking accounts.',
+      url: '/wiki/spaces/PLAT/pages/100001'
+    }]);
+  });
+
   test('Property 8: recommendation validation is deterministic', async () => {
     const { validateRecommendation } = await import('../services/aiValidator.js');
     await fc.assert(fc.property(validRecommendationArb, (sample) => {

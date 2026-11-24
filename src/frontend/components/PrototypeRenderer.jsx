@@ -17,6 +17,7 @@ import {
   TextArea,
   TextField
 } from '@forge/react';
+import { toDisplayText } from './prototypeRendererUtils.js';
 
 // chart components — imported conditionally so a missing export doesn't crash
 // In UI Kit these may live under different names; we guard with a try/catch
@@ -46,12 +47,12 @@ function renderNode(node, key) {
 
   switch (type) {
     case 'text':
-      return <Text key={key}>{props.text || renderedChildren}</Text>;
+      return <Text key={key}>{props.text !== undefined ? toDisplayText(props.text) : renderedChildren}</Text>;
 
     case 'heading': {
       const level = props.level || 2;
       const size = HEADING_SIZE_MAP[level] || 'medium';
-      return <Heading key={key} size={size}>{props.text || renderedChildren}</Heading>;
+      return <Heading key={key} size={size}>{props.text !== undefined ? toDisplayText(props.text) : renderedChildren}</Heading>;
     }
 
     case 'stack':
@@ -64,16 +65,14 @@ function renderNode(node, key) {
       return <Inline key={key} {...filterLayoutProps(props)}>{renderedChildren}</Inline>;
 
     case 'button':
-      return <Button key={key} appearance={props.appearance}>{props.label || props.text || ''}</Button>;
+      return <Button key={key} appearance={props.appearance}>{toDisplayText(props.label ?? props.text)}</Button>;
 
     case 'select':
       return (
         <Select
           key={key}
-          label={props.label}
-          options={(props.options || []).map((o) =>
-            typeof o === 'string' ? { label: o, value: o } : o
-          )}
+          label={toDisplayText(props.label)}
+          options={normalizeOptions(props.options)}
         />
       );
 
@@ -81,10 +80,8 @@ function renderNode(node, key) {
       return (
         <RadioGroup
           key={key}
-          label={props.label}
-          options={(props.options || []).map((o) =>
-            typeof o === 'string' ? { label: o, value: o } : o
-          )}
+          label={toDisplayText(props.label)}
+          options={normalizeOptions(props.options)}
         />
       );
 
@@ -92,50 +89,54 @@ function renderNode(node, key) {
       return (
         <CheckboxGroup
           key={key}
-          label={props.label}
-          options={(props.options || []).map((o) =>
-            typeof o === 'string' ? { label: o, value: o } : o
-          )}
+          label={toDisplayText(props.label)}
+          options={normalizeOptions(props.options)}
         />
       );
 
     case 'textField':
-      return <TextField key={key} label={props.label || ''} />;
+      return <TextField key={key} label={toDisplayText(props.label)} />;
 
     case 'textArea':
-      return <TextArea key={key} label={props.label || ''} />;
+      return <TextArea key={key} label={toDisplayText(props.label)} />;
 
     case 'image': {
       const url = props.url || '';
       // Security gate: skip non-https images silently
       if (!url.startsWith('https://')) return null;
-      return <Image key={key} src={url} alt={props.alt || ''} />;
+      return <Image key={key} src={url} alt={toDisplayText(props.alt)} />;
     }
 
     case 'lozenge':
       return (
         <Lozenge key={key} appearance={props.appearance}>
-          {props.text || ''}
+          {toDisplayText(props.text)}
         </Lozenge>
       );
 
     case 'tag':
-      return <Tag key={key} text={props.text || ''} />;
+      return <Tag key={key} text={toDisplayText(props.text)} />;
 
     case 'sectionMessage':
       return (
         <SectionMessage key={key} appearance={props.appearance || 'info'}>
-          <Text>{props.title || props.text || ''}</Text>
+          <Text>{toDisplayText(props.title ?? props.text)}</Text>
         </SectionMessage>
       );
 
     case 'table': {
       const head = props.head || { cells: [] };
+      const normalizeCell = (cell) => ({
+        content: toDisplayText(cell?.content ?? cell)
+      });
       const rows = (props.rows || []).map((row, i) => ({
         key: String(i),
-        cells: Array.isArray(row) ? row.map((c) => ({ content: c })) : row.cells || []
+        cells: Array.isArray(row) ? row.map(normalizeCell) : (row.cells || []).map(normalizeCell)
       }));
-      return <DynamicTable key={key} head={head} rows={rows} />;
+        return <DynamicTable key={key} head={{
+          ...head,
+          cells: (head.cells || []).map(normalizeCell)
+        }} rows={rows} />;
     }
 
     case 'chart': {
@@ -157,6 +158,20 @@ function renderNode(node, key) {
       // Unknown type — skip silently
       return null;
   }
+}
+
+function normalizeOptions(options = []) {
+  return options.map((option) => {
+    if (typeof option === 'string') {
+      const text = toDisplayText(option);
+      return { label: text, value: text };
+    }
+    return {
+      ...option,
+      label: toDisplayText(option?.label),
+      value: toDisplayText(option?.value)
+    };
+  });
 }
 
 /** Strip any props that aren't valid layout props to avoid prop-spread warnings. */

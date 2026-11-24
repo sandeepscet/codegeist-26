@@ -210,14 +210,12 @@ describe('Feature: productflow-ai, Property 15: Workflow_State field round-trip'
         expect(state).not.toBeNull();
         expect(state.issueId).toBe(issueId);
 
-        // Every field explicitly in the patch must be present and equal
+        // Null attributes are omitted because Forge entity values cannot be null.
         for (const [field, value] of Object.entries(patch)) {
-          expect(state[field]).toEqual(value);
+          expect(state[field]).toEqual(value == null ? undefined : value);
         }
 
-        // updatedAt must be a positive integer
-        expect(typeof state.updatedAt).toBe('number');
-        expect(state.updatedAt).toBeGreaterThan(0);
+        expect(state.updatedAt).toBeUndefined();
       }),
       { numRuns: 100 }
     );
@@ -247,9 +245,9 @@ describe('Feature: productflow-ai, Property 15: Workflow_State field round-trip'
           expect(state).not.toBeNull();
           expect(state.issueId).toBe(issueId);
 
-          // All fields from all patches must survive in their last-write-wins form
+          // Non-null fields survive with last-write-wins semantics; nulls are omitted.
           for (const [field, value] of Object.entries(expected)) {
-            expect(state[field]).toEqual(value);
+            expect(state[field]).toEqual(value == null ? undefined : value);
           }
         }
       ),

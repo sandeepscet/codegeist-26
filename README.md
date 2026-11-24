@@ -1,6 +1,7 @@
 # ProductFlow AI
 
 ProductFlow is a Forge-native Jira application that turns an existing Jira issue into a guided requirement lifecycle workspace.
+Submitted for hackathon https://codegeist2026.devpost.com/
 
 ## Overview
 

@@ -53,7 +53,7 @@ export function activityHistoryKey(issueId, activityId) {
  * @returns {Promise<void>}
  */
 export async function createRecord(entityName, key, record) {
-  await kvs.entity(entityName).set(key, record, { keyPolicy: 'FAIL_IF_EXISTS' });
+  await kvs.entity(entityName).set(key, omitNullDeclaredFields(record), { keyPolicy: 'FAIL_IF_EXISTS' });
 }
 
 /**
@@ -68,12 +68,12 @@ export async function updateWorkflowState(issueId, patch) {
   if (!issueId) throw new Error('issueId is required');
   const key = workflowStateKey(issueId);
   const existing = (await kvs.entity('workflow-state').get(key)) || {};
-  const updated = {
+  const updated = omitNullDeclaredFields({
     ...existing,
     ...patch,
-    issueId,
-    updatedAt: Date.now()
-  };
+    issueId
+  });
+  delete updated.updatedAt;
   await kvs.entity('workflow-state').set(key, updated, { keyPolicy: 'OVERRIDE' });
   return kvs.entity('workflow-state').get(key);
 }
@@ -122,10 +122,34 @@ export async function getWorkflowState(issueId) {
  * @returns {Promise<object|null>}
  */
 export async function saveWorkflowState(issueId, state) {
-  await kvs.entity('workflow-state').set(workflowStateKey(issueId), {
-    ...state,
-    issueId,
-    updatedAt: Date.now()
-  }, { keyPolicy: 'OVERRIDE' });
+  const payload = omitNullDeclaredFields({ ...state, issueId });
+  delete payload.updatedAt;
+  await kvs.entity('workflow-state').set(workflowStateKey(issueId), payload, { keyPolicy: 'OVERRIDE' });
   return getWorkflowState(issueId);
+}
+
+/**
+ * Get the current timestamp as seconds since epoch, which fits Forge integer fields.
+ *
+ * @returns {number}
+ */
+export function forgeTimestamp() {
+  const secondsSinceEpoch = Math.trunc(Number(Date.now()) / 1000);
+  return Number.isSafeInteger(secondsSinceEpoch) ? secondsSinceEpoch : 1;
+}
+
+/**
+ * Omit null or undefined fields from a record.
+ *
+ * @param {object} record
+ * @returns {object}
+ */
+export function omitNullDeclaredFields(record) {
+  const sanitized = { ...record };
+  Object.keys(sanitized).forEach((key) => {
+    if (sanitized[key] === null || sanitized[key] === undefined) {
+      delete sanitized[key];
+    }
+  });
+  return sanitized;
 }

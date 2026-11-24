@@ -1,7 +1,7 @@
 import { kvs } from '@forge/kvs';
 import { callAi } from './aiService.js';
 import { validateSolution, validatePrototype } from './aiValidator.js';
-import { solutionVersionKey, updateWorkflowState } from './storageService.js';
+import { solutionVersionKey, updateWorkflowState, forgeTimestamp, omitNullDeclaredFields } from './storageService.js';
 import { appendActivity } from './activityService.js';
 
 // ---------------------------------------------------------------------------
@@ -90,17 +90,17 @@ export async function generateSolution(issueId, requirementVersionId, contextEvi
 
   const versionId = crypto.randomUUID();
   const key = solutionVersionKey(issueId, versionId);
-  const record = {
+  const record = omitNullDeclaredFields({
     issueId,
     versionId,
-    createdAt: Date.now(),
+    createdAt: forgeTimestamp(),
     createdBy: createdBy || null,
     requirementVersionId: requirementVersionId || null,
     description: validation.data.description,
     prototypeSchema: null,
     contextEvidence: contextEvidence || [],
     recommendation: validation.data.recommendation || null
-  };
+  });
 
   await kvs.entity('solution-version').set(key, record, { keyPolicy: 'FAIL_IF_EXISTS' });
   await updateWorkflowState(issueId, { currentSolutionVersionId: versionId });
@@ -159,17 +159,17 @@ export async function generatePrototype(issueId, solutionVersionId, requirementV
   // Create a new immutable solution-version record carrying the prototype
   const newVersionId = crypto.randomUUID();
   const newKey = solutionVersionKey(issueId, newVersionId);
-  const newRecord = {
+  const newRecord = omitNullDeclaredFields({
     issueId,
     versionId: newVersionId,
-    createdAt: Date.now(),
+    createdAt: forgeTimestamp(),
     createdBy: createdBy || null,
     requirementVersionId: requirementVersionId || solutionRecord?.requirementVersionId || null,
     description: solutionRecord?.description || '',
     prototypeSchema: validation.data,
     contextEvidence: solutionRecord?.contextEvidence || [],
     recommendation: solutionRecord?.recommendation || null
-  };
+  });
 
   await kvs.entity('solution-version').set(newKey, newRecord, { keyPolicy: 'FAIL_IF_EXISTS' });
   await updateWorkflowState(issueId, { currentSolutionVersionId: newVersionId });
@@ -199,7 +199,7 @@ export async function saveSolutionVersion(issueId, solutionData, createdBy) {
   const record = {
     issueId,
     versionId,
-    createdAt: Date.now(),
+    createdAt: forgeTimestamp(),
     createdBy: createdBy || null,
     requirementVersionId: solutionData?.requirementVersionId || null,
     description: solutionData?.description || '',

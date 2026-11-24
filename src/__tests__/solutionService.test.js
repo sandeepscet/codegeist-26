@@ -183,6 +183,49 @@ describe('Feature: productflow-ai, Property 3: Solution version round-trip ident
       { numRuns: 100 }
     );
   });
+
+  test('omits createdBy when no actor ID is provided', async () => {
+    const store = await wireInMemoryKvs();
+    const { chat } = await import('../__mocks__/@forge/llm.js');
+    chat.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({
+      description: 'Solution',
+      approach: 'Use existing Jira functionality'
+    }) } }] });
+
+    const { generateSolution } = await import('../services/solutionService.js');
+    const result = await generateSolution('issue-1', 'req-1', [], undefined);
+
+    expect(result.error).toBeUndefined();
+    const record = store[`sv:issue-1:${result.versionId}`];
+    expect(record.createdBy).toBeUndefined();
+    expect(record.prototypeSchema).toBeUndefined();
+    expect(Object.values(record)).not.toContain(null);
+  });
+
+  test('prototype generation omits createdBy when no actor ID is provided', async () => {
+    const store = await wireInMemoryKvs();
+    store['sv:issue-1:solution-1'] = {
+      issueId: 'issue-1',
+      versionId: 'solution-1',
+      description: 'Add a Google sign-in option',
+      approach: 'Extend the existing login flow',
+      requirementVersionId: 'req-1',
+      contextEvidence: [],
+      recommendation: 'extend'
+    };
+
+    const { chat } = await import('../__mocks__/@forge/llm.js');
+    chat.mockResolvedValue({ choices: [{ message: { content: JSON.stringify(makeProtoNode()) } }] });
+
+    const { generatePrototype } = await import('../services/solutionService.js');
+    const result = await generatePrototype('issue-1', 'solution-1', 'req-1', undefined);
+
+    expect(result.error).toBeUndefined();
+    const prototypeRecord = Object.values(store).find((record) => record.prototypeSchema);
+    expect(prototypeRecord).toBeDefined();
+    expect(prototypeRecord.createdBy).toBeUndefined();
+    expect(Object.values(prototypeRecord)).not.toContain(null);
+  });
 });
 
 // ---------------------------------------------------------------------------

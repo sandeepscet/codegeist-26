@@ -8,21 +8,18 @@ import {
   TextArea
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { PrototypeRenderer } from './PrototypeRenderer.jsx';
 
 /**
  * Solution tab — generates and displays solutions and interactive prototypes.
  *
  * @param {{ issueContext: object, workflowState: object }} props
  */
-export const SolutionTab = ({ issueContext, workflowState }) => {
+export const SolutionTab = ({ issueContext, workflowState, refreshWorkflowState }) => {
   const [loading, setLoading]               = useState(false);
-  const [protoLoading, setProtoLoading]     = useState(false);
   const [solution, setSolution]             = useState(null);
   const [solutionVersionId, setSolutionVersionId] = useState(
     workflowState?.currentSolutionVersionId || null
   );
-  const [prototypeSchema, setPrototypeSchema] = useState(null);
   const [error, setError]                   = useState(null);
 
   const issueId            = issueContext?.issueId;
@@ -45,6 +42,7 @@ export const SolutionTab = ({ issueContext, workflowState }) => {
       } else {
         setSolutionVersionId(result.versionId);
         setSolution(result);
+        await refreshWorkflowState?.();
       }
     } catch (err) {
       setError(err?.message || 'Failed to generate solution');
@@ -54,36 +52,10 @@ export const SolutionTab = ({ issueContext, workflowState }) => {
   }
 
   // -------------------------------------------------------------------------
-  // Generate Prototype
-  // -------------------------------------------------------------------------
-  async function handleGeneratePrototype() {
-    setProtoLoading(true);
-    setError(null);
-    try {
-      const result = await invoke('generatePrototype', {
-        issueId,
-        solutionVersionId,
-        requirementVersionId
-      });
-      if (result?.error) {
-        setError(result.error);
-      } else {
-        setPrototypeSchema(result.prototypeSchema);
-      }
-    } catch (err) {
-      setError(err?.message || 'Failed to generate prototype');
-    } finally {
-      setProtoLoading(false);
-    }
-  }
-
-  // -------------------------------------------------------------------------
   // Render
   // -------------------------------------------------------------------------
   return (
     <Stack>
-      <Heading size="medium">Solution</Heading>
-
       {requirementVersionId ? (
         <Text>Requirement version: {requirementVersionId}</Text>
       ) : (
@@ -125,23 +97,6 @@ export const SolutionTab = ({ issueContext, workflowState }) => {
         </Stack>
       )}
 
-      {solutionVersionId && (
-        <Button
-          isDisabled={protoLoading}
-          onClick={handleGeneratePrototype}
-        >
-          {protoLoading ? 'Generating...' : 'Generate Prototype'}
-        </Button>
-      )}
-
-      {protoLoading && <Text>Generating prototype…</Text>}
-
-      {prototypeSchema && (
-        <Stack>
-          <Heading size="small">Prototype</Heading>
-          <PrototypeRenderer schema={prototypeSchema} />
-        </Stack>
-      )}
     </Stack>
   );
 };

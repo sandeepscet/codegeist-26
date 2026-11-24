@@ -25,7 +25,7 @@ import { invoke } from '@forge/bridge';
  *
  * @param {{ issueContext: object, workflowState: object }} props
  */
-export const ValidationTab = ({ issueContext, workflowState }) => {
+export const ValidationTab = ({ issueContext, workflowState, refreshWorkflowState }) => {
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState(null);
@@ -67,6 +67,7 @@ export const ValidationTab = ({ issueContext, workflowState }) => {
         setError(result.error);
       } else {
         setApprovalResult({ decision, approvalId: result.approvalId });
+        await refreshWorkflowState?.();
       }
     } catch (err) {
       setError(err?.message || 'Failed to record approval');
@@ -77,8 +78,6 @@ export const ValidationTab = ({ issueContext, workflowState }) => {
 
   return (
     <Stack>
-      <Heading size="medium">Validation</Heading>
-
       {/* Req 7.1 — display current versions with their identifiers */}
       <Stack>
         <Heading size="small">Current Versions</Heading>

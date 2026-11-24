@@ -1,7 +1,7 @@
 import { kvs } from '@forge/kvs';
 import { callAi } from './aiService.js';
 import { validateRequirement } from './aiValidator.js';
-import { workflowStateKey } from './storageService.js';
+import { workflowStateKey, forgeTimestamp, omitNullDeclaredFields } from './storageService.js';
 import { appendActivity } from './activityService.js';
 
 function requirementVersionKey(issueId, versionId) {
@@ -61,15 +61,15 @@ export async function extractRequirement(issueId, issueSnapshot, customerNotes, 
 
   const versionId = crypto.randomUUID();
   const key = requirementVersionKey(issueId, versionId);
-  const record = {
+  const record = omitNullDeclaredFields({
     issueId,
     versionId,
-    createdAt: Date.now(),
+    createdAt: forgeTimestamp(),
     createdBy: createdBy || null,
     content: validation.data,
     customerNotes: customerNotes || '',
     issueSnapshot: issueSnapshot || null
-  };
+  });
 
   await kvs.entity('requirement-version').set(key, record, { keyPolicy: 'FAIL_IF_EXISTS' });
 
@@ -77,12 +77,12 @@ export async function extractRequirement(issueId, issueSnapshot, customerNotes, 
   const wsKey = workflowStateKey(issueId);
   const existingState = (await kvs.entity('workflow-state').get(wsKey)) || {};
   const isFirstRequirement = !existingState.currentRequirementVersionId;
-  const updatedState = {
+  const updatedState = omitNullDeclaredFields({
     ...existingState,
     issueId,
-    currentRequirementVersionId: versionId,
-    updatedAt: Date.now()
-  };
+    currentRequirementVersionId: versionId
+  });
+  delete updatedState.updatedAt;
   await kvs.entity('workflow-state').set(wsKey, updatedState, { keyPolicy: 'OVERRIDE' });
 
   // Fire-and-forget activity records
@@ -108,12 +108,12 @@ export async function extractRequirement(issueId, issueSnapshot, customerNotes, 
 export async function saveCustomerNotes(issueId, customerNotes) {
   const wsKey = workflowStateKey(issueId);
   const existingState = (await kvs.entity('workflow-state').get(wsKey)) || {};
-  const updatedState = {
+  const updatedState = omitNullDeclaredFields({
     ...existingState,
     issueId,
-    customerNotes,
-    updatedAt: Date.now()
-  };
+    customerNotes
+  });
+  delete updatedState.updatedAt;
   await kvs.entity('workflow-state').set(wsKey, updatedState, { keyPolicy: 'OVERRIDE' });
 
   // Fire-and-forget activity record

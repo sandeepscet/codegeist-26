@@ -229,7 +229,8 @@ describe('MockupService — generateMockup gating', () => {
       issueId: 'issue-1',
       currentRequirementVersionId: 'rv-1',
       currentSolutionVersionId: 'sv-1',
-      currentApprovalId: 'ap-1'
+      currentApprovalId: 'ap-1',
+      completedSteps: ['mockup-not-required']
     };
 
     // wsMock.get is called multiple times; return current state each time
@@ -287,6 +288,7 @@ describe('MockupService — generateMockup gating', () => {
     expect(result.error).toBeUndefined();
     expect(typeof result.mockupVersionId).toBe('string');
     expect(result.mockupVersionId.length).toBeGreaterThan(0);
+    expect(result.mockupSchema).toEqual(JSON.parse(validMockupSchema));
 
     // Exactly one mockup-version record was written
     expect(mvSetCalls).toHaveLength(1);
@@ -459,6 +461,85 @@ describe('MockupService — saveMockupVersion', () => {
   });
 });
 
+describe('MockupService — completeMockupStep', () => {
+  beforeEach(() => {
+    __resetAll();
+    jest.resetModules();
+  });
+
+  async function setupReadyStore() {
+    const store = {};
+    await (await wireInMemoryStore(
+      store,
+      'workflow-state', 'approval', 'mockup-version', 'mockup-approval', 'activity-history'
+    ))();
+    store['ws:issue-ready:current'] = {
+      issueId: 'issue-ready',
+      currentRequirementVersionId: 'rv-1',
+      currentSolutionVersionId: 'sv-1',
+      currentApprovalId: 'ap-1'
+    };
+    store['ap:issue-ready:ap-1'] = {
+      issueId: 'issue-ready',
+      approvalId: 'ap-1',
+      requirementVersionId: 'rv-1',
+      solutionVersionId: 'sv-1',
+      decision: 'approved'
+    };
+    return store;
+  }
+
+  test('saves and approves an HTTPS design link', async () => {
+    const store = await setupReadyStore();
+    const { completeMockupStep } = await import('../services/mockupService.js');
+
+    const result = await completeMockupStep(
+      'issue-ready',
+      { mockupUrl: 'https://www.figma.com/design/example' },
+      'account-1'
+    );
+
+    expect(result.error).toBeUndefined();
+    expect(result.mockupUrl).toBe('https://www.figma.com/design/example');
+    expect(store[`mv:issue-ready:${result.mockupVersionId}`].notes).toContain(result.mockupUrl);
+    expect(store[`ma:issue-ready:${result.approvalId}`]).toMatchObject({
+      decision: 'approved',
+      mockupVersionId: result.mockupVersionId,
+      reviewerId: 'account-1'
+    });
+    expect(store['ws:issue-ready:current'].completedSteps).not.toContain('mockup-not-required');
+    expect(store['ws:issue-ready:current'].currentMockupApprovalId).toBe(result.approvalId);
+  });
+
+  test('records an explicit no-Figma-required approval', async () => {
+    const store = await setupReadyStore();
+    const { completeMockupStep } = await import('../services/mockupService.js');
+
+    const result = await completeMockupStep(
+      'issue-ready',
+      { noMockupRequired: true },
+      'account-1'
+    );
+
+    expect(result.error).toBeUndefined();
+    expect(result.noMockupRequired).toBe(true);
+    expect(store[`mv:issue-ready:${result.mockupVersionId}`].notes).toBe('No Figma mockup required');
+    expect(store[`ma:issue-ready:${result.approvalId}`].decision).toBe('approved');
+    expect(store['ws:issue-ready:current'].completedSteps).toContain('mockup-not-required');
+  });
+
+  test('rejects non-HTTPS mockup links before writing records', async () => {
+    const store = await setupReadyStore();
+    const { completeMockupStep } = await import('../services/mockupService.js');
+
+    const result = await completeMockupStep('issue-ready', { mockupUrl: 'http://example.com' }, 'account-1');
+
+    expect(result.error).toMatch(/HTTPS/);
+    expect(Object.keys(store).filter((key) => key.startsWith('mv:'))).toHaveLength(0);
+    expect(Object.keys(store).filter((key) => key.startsWith('ma:'))).toHaveLength(0);
+  });
+});
+
 describe('MockupUiTab — component source inspection', () => {
   let source;
 
@@ -480,21 +561,15 @@ describe('MockupUiTab — component source inspection', () => {
     expect(source).toContain('Solution version');
   });
 
-  test('gates mockup generation on approval presence (Req 8.2)', () => {
-    expect(source).toContain('hasApproval');
-    expect(source).toContain('generateMockup');
+  test('provides design-link approval and no-Figma-required actions', () => {
+    expect(source).toContain('Figma or design tool link');
+    expect(source).toContain('Approve design link');
+    expect(source).toContain('No Figma required');
+    expect(source).toContain("invoke('completeMockupStep'");
   });
 
-  test('displays Mockup_Version identifier (Req 8.10)', () => {
-    expect(source).toContain('mockupVersionId');
-    expect(source).toContain('Mockup version');
-  });
-
-  test('invokes recordMockupApproval resolver (Req 8.11)', () => {
-    expect(source).toContain("'recordMockupApproval'");
-  });
-
-  test('uses PrototypeRenderer for mockup display (Req 8.4)', () => {
-    expect(source).toContain('PrototypeRenderer');
+  test('refreshes state and moves to the next step after completion', () => {
+    expect(source).toContain('refreshWorkflowState?.()');
+    expect(source).toContain('onContinue?.()');
   });
 });

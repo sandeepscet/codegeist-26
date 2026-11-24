@@ -36,10 +36,13 @@ export const DevelopmentReadyTab = ({ issueContext, workflowState }) => {
   const [handoffError, setHandoffError] = useState(null);
   const [postResult, setPostResult] = useState(null);
   const [postError, setPostError] = useState(null);
+  const [descriptionResult, setDescriptionResult] = useState(null);
+  const [descriptionError, setDescriptionError] = useState(null);
   const [transitionResult, setTransitionResult] = useState(null);
   const [transitionError, setTransitionError] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPosting, setIsPosting] = useState(false);
+  const [isUpdatingDescription, setIsUpdatingDescription] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
   const issueId  = issueContext?.issueId || workflowState?.issueId;
@@ -56,6 +59,7 @@ export const DevelopmentReadyTab = ({ issueContext, workflowState }) => {
   const hasApproval        = Boolean(currentApprovalId);
   const hasMockup          = Boolean(mockupVersionId);
   const hasMockupApproval  = Boolean(currentMockupApprovalId);
+  const noMockupRequired = workflowState?.completedSteps?.includes('mockup-not-required') || false;
 
   const isReady = hasRequirement && hasSolution && hasApproval && hasMockup && hasMockupApproval;
 
@@ -94,6 +98,24 @@ export const DevelopmentReadyTab = ({ issueContext, workflowState }) => {
     }
   }
 
+  async function handleUpdateDescription() {
+    if (!handoff) return;
+    setIsUpdatingDescription(true);
+    setDescriptionError(null);
+    try {
+      const result = await invoke('updateHandoffDescription', { issueId, issueKey, handoff });
+      if (result.error) {
+        setDescriptionError(result.error);
+      } else {
+        setDescriptionResult(true);
+      }
+    } catch (err) {
+      setDescriptionError(err.message || 'Failed to update Jira description');
+    } finally {
+      setIsUpdatingDescription(false);
+    }
+  }
+
   async function handleTransition() {
     setIsTransitioning(true);
     setTransitionError(null);
@@ -116,8 +138,6 @@ export const DevelopmentReadyTab = ({ issueContext, workflowState }) => {
 
   return (
     <Stack>
-      <Heading size="medium">Development Ready</Heading>
-
       {/* Req 9.7 — Rovo_Banner: informational SectionMessage */}
       <SectionMessage appearance="info" title="Rovo">
         <Text>Use Rovo to build the feature</Text>
@@ -177,6 +197,11 @@ export const DevelopmentReadyTab = ({ issueContext, workflowState }) => {
             <Lozenge appearance="success">{currentMockupApprovalId}</Lozenge>
           )}
         </Inline>
+        {noMockupRequired && (
+          <SectionMessage appearance="info">
+            <Text>No Figma required for this issue.</Text>
+          </SectionMessage>
+        )}
       </Stack>
 
       {isReady ? (
@@ -244,18 +269,37 @@ export const DevelopmentReadyTab = ({ issueContext, workflowState }) => {
           )}
 
           {/* Req 9.5 — Post to Jira button */}
-          {!postResult && (
+          {(!postResult || !descriptionResult) && (
             <Stack>
-              <Button
-                appearance="default"
-                isDisabled={isPosting}
-                onClick={handlePostToJira}
-              >
-                {isPosting ? 'Posting to Jira…' : 'Post to Jira'}
-              </Button>
+              <Text>Updating the description replaces its current contents.</Text>
+              <Inline>
+                {!postResult && (
+                  <Button
+                    appearance="default"
+                    isDisabled={isPosting}
+                    onClick={handlePostToJira}
+                  >
+                    {isPosting ? 'Posting to Jira…' : 'Post to Jira'}
+                  </Button>
+                )}
+                {!descriptionResult && (
+                  <Button
+                    appearance="default"
+                    isDisabled={isUpdatingDescription}
+                    onClick={handleUpdateDescription}
+                  >
+                    {isUpdatingDescription ? 'Updating description…' : 'Update description'}
+                  </Button>
+                )}
+              </Inline>
               {postError && (
                 <SectionMessage appearance="error">
                   <Text>{postError}</Text>
+                </SectionMessage>
+              )}
+              {descriptionError && (
+                <SectionMessage appearance="error">
+                  <Text>{descriptionError}</Text>
                 </SectionMessage>
               )}
             </Stack>
@@ -264,6 +308,12 @@ export const DevelopmentReadyTab = ({ issueContext, workflowState }) => {
           {postResult && (
             <SectionMessage appearance="success">
               <Text>Handoff posted to Jira successfully.</Text>
+            </SectionMessage>
+          )}
+
+          {descriptionResult && (
+            <SectionMessage appearance="success">
+              <Text>Issue description updated with the handoff.</Text>
             </SectionMessage>
           )}
 

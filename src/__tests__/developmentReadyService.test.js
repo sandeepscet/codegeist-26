@@ -508,7 +508,7 @@ describe('Feature: productflow-ai, Property 12: Transition safety and name-based
             name: statusNameArb,
             to: fc.record({ name: statusNameArb, statusCategory: fc.constant({}) })
           }),
-          { selector: (t) => t.id, minLength: 2, maxLength: 6 }
+          { selector: (t) => t.to.name, minLength: 2, maxLength: 6 }
         ),
         fc.integer({ min: 0, max: 5 }),
         async (issueKey, transitions, pickIndex) => {

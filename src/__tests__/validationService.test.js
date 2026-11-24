@@ -360,7 +360,8 @@ describe('Feature: productflow-ai, Property 6: Approval version-drift invalidati
           expect(oldResult.error).toBeUndefined();
 
           // Move the pointer to a new requirement version
-          await updateWorkflowState(issueId, { currentRequirementVersionId: newReqVerId });
+          const driftedReqVerId = newReqVerId === reqVerId ? `${newReqVerId}-drifted` : newReqVerId;
+          await updateWorkflowState(issueId, { currentRequirementVersionId: driftedReqVerId });
 
           // Record a new approval against the updated pointers
           const newResult = await recordApproval(issueId, {

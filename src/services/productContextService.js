@@ -1,16 +1,42 @@
-import { asUser, requestConfluence, route } from '@forge/api';
+import { asUser, route } from '@forge/api';
 import { callAi } from './aiService.js';
 import { validateRecommendation } from './aiValidator.js';
 import { updateWorkflowState } from './storageService.js';
 import { appendActivity } from './activityService.js';
 
+function escapeJqlString(value) {
+  return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+function toJql(query, fallback) {
+  const value = (query || '').trim() || fallback;
+  const looksLikeJql = /^[\w."-]+\s*(?:!=|!~|>=|<=|=|~|>|<|\b(?:NOT\s+IN|IN|IS\s+NOT|IS|WAS|CHANGED)\b)/i.test(value);
+  return looksLikeJql ? value : `text ~ "${escapeJqlString(value)}"`;
+}
+
 /** Search Jira issues for evidence using JQL. */
 export async function searchProductContext(issueId, jql, issueKey) {
-  const query = (jql || '').trim() || `text ~ "${String(issueKey || issueId || '').replace(/"/g, '')}"`;
-  const encoded = encodeURIComponent(query);
+  const query = toJql(jql, String(issueKey || issueId || ''));
+  const searchParams = new URLSearchParams({
+    jql: query,
+    fields: 'summary,description,status,issuetype',
+    maxResults: '20'
+  });
   try {
-    const response = await asUser().requestJira(route`/rest/api/3/search?jql=${encoded}&fields=summary,description,status,issuetype&maxResults=20`);
-    if (!response?.ok) return { issues: [], error: `Jira search failed: HTTP ${response?.status || 'unknown'}` };
+    const response = await asUser().requestJira(route`/rest/api/3/search/jql?${searchParams}`);
+    if (!response?.ok) {
+      let detail = '';
+      try {
+        const errorBody = await response.json();
+        const messages = [
+          ...(Array.isArray(errorBody?.errorMessages) ? errorBody.errorMessages : []),
+          ...Object.values(errorBody?.errors || {})
+        ].filter((message) => typeof message === 'string' && message.trim());
+        detail = messages.join('; ');
+      } catch (_) {}
+      const status = response?.status || 'unknown';
+      return { issues: [], error: `Jira search failed: HTTP ${status}${detail ? ` — ${detail}` : ''}` };
+    }
     const data = await response.json();
     const issues = (data.issues || []).map((issue) => ({
       key: issue.key,
@@ -31,10 +57,9 @@ export async function searchProductContext(issueId, jql, issueKey) {
  */
 export async function searchConfluenceEvidence(cql) {
   if (!cql?.trim()) return { pages: [] };
-  const encoded = encodeURIComponent(cql.trim());
+  const searchParams = new URLSearchParams({ cql: cql.trim(), limit: '20' });
   try {
-    if (typeof requestConfluence !== 'function') return { pages: [] };
-    const response = await requestConfluence(route`/wiki/rest/api/search?cql=${encoded}&limit=20`);
+    const response = await asUser().requestConfluence(route`/wiki/rest/api/search?${searchParams}`);
     if (!response?.ok) return { pages: [] };
     const data = await response.json();
     const pages = (data.results || []).map((page) => ({

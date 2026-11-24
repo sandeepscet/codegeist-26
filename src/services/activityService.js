@@ -1,4 +1,4 @@
-import { createRecord, activityHistoryKey } from './storageService.js';
+import { createRecord, activityHistoryKey, forgeTimestamp, omitNullDeclaredFields } from './storageService.js';
 
 /**
  * Appends an immutable activity-history record for an issue.
@@ -15,14 +15,14 @@ export async function appendActivity(issueId, action, actorId, details = null) {
 
   const activityId = crypto.randomUUID();
   const key = activityHistoryKey(issueId, activityId);
-  const record = {
+  const record = omitNullDeclaredFields({
     issueId,
     activityId,
-    createdAt: Date.now(),
+    createdAt: forgeTimestamp(),
     action,
     actorId: actorId || null,
     details: details || null
-  };
+  });
 
   await createRecord('activity-history', key, record);
   return { activityId };

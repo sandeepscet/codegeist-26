@@ -1,5 +1,5 @@
 import { kvs } from '@forge/kvs';
-import { approvalKey, getWorkflowState, updateWorkflowState } from './storageService.js';
+import { approvalKey, getWorkflowState, updateWorkflowState, forgeTimestamp, omitNullDeclaredFields } from './storageService.js';
 import { appendActivity } from './activityService.js';
 
 // ---------------------------------------------------------------------------
@@ -69,17 +69,17 @@ export async function recordApproval(issueId, payload) {
 
   const approvalId = crypto.randomUUID();
   const key = approvalKey(issueId, approvalId);
-  const record = {
+  const record = omitNullDeclaredFields({
     issueId,
     approvalId,
-    createdAt: Date.now(),
+    createdAt: forgeTimestamp(),
     reviewerId,
     reviewerName: reviewerName || null,
     decision,
     feedback: feedback || '',
     requirementVersionId: currentRequirementVersionId,
     solutionVersionId: currentSolutionVersionId
-  };
+  });
 
   await kvs.entity('approval').set(key, record, { keyPolicy: 'FAIL_IF_EXISTS' });
   await updateWorkflowState(issueId, { currentApprovalId: approvalId });

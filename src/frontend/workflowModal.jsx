@@ -1,14 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Button,
-  Heading,
-  ProgressTracker,
+  Inline,
   SectionMessage,
   Stack,
-  Tab,
-  TabList,
-  TabPanel,
-  Tabs,
   TextArea,
   Text,
   useProductContext
@@ -33,6 +28,7 @@ export const WorkflowModal = () => {
   const context = useProductContext();
   const [issueContext, setIssueContext] = useState(null);
   const [workflowState, setWorkflowState] = useState(null);
+  const [activeTab, setActiveTab] = useState(TAB_NAMES[0]);
 
   useEffect(() => {
     if (!context) return;
@@ -52,52 +48,69 @@ export const WorkflowModal = () => {
       });
   }, [context]);
 
-  const progressItems = TAB_NAMES.map((label, index) => ({
-    id: `tab-${index}`,
-    label,
-    percentageComplete: index === 0 ? 100 : 0,
-    status: index === 0 ? 'current' : 'unvisited',
-    noLink: true
-  }));
+  async function refreshWorkflowState() {
+    const issueId = issueContext?.issueId;
+    if (!issueId) return;
+    const nextState = await invoke('getWorkflowState', { issueId });
+    setWorkflowState(nextState);
+  }
+
+  const activeTabIndex = TAB_NAMES.indexOf(activeTab);
+  const stepContent = activeTab === 'Requirement' ? (
+    <RequirementEntry
+      issueContext={issueContext}
+      workflowState={workflowState}
+      onWorkflowStateChange={setWorkflowState}
+      onContinue={() => setActiveTab('Product Context')}
+    />
+  ) : activeTab === 'Product Context' ? (
+    <ProductContextTab issueContext={issueContext} workflowState={workflowState} />
+  ) : activeTab === 'Solution' ? (
+    <SolutionTab
+      issueContext={issueContext}
+      workflowState={workflowState}
+      refreshWorkflowState={refreshWorkflowState}
+    />
+  ) : activeTab === 'Validation' ? (
+    <ValidationTab
+      issueContext={issueContext}
+      workflowState={workflowState}
+      refreshWorkflowState={refreshWorkflowState}
+    />
+  ) : activeTab === 'Mockup/UI' ? (
+    <MockupUiTab
+      issueContext={issueContext}
+      workflowState={workflowState}
+      refreshWorkflowState={refreshWorkflowState}
+      onContinue={() => setActiveTab('Development Ready')}
+    />
+  ) : (
+    <DevelopmentReadyTab issueContext={issueContext} workflowState={workflowState} />
+  );
 
   return (
     <Stack>
-      <Heading size="large">ProductFlow</Heading>
       {issueContext && (
         <Text>{issueContext.key} — {issueContext.summary} ({issueContext.status})</Text>
       )}
-      <ProgressTracker items={progressItems} label="ProductFlow progress" />
-      <Tabs>
-        <TabList>
-          {TAB_NAMES.map((label) => <Tab key={label} label={label} />)}
-        </TabList>
+      <Text>Step {activeTabIndex + 1} of {TAB_NAMES.length}</Text>
+      <Inline>
         {TAB_NAMES.map((label) => (
-          <TabPanel key={label}>
-            {label === 'Requirement' ? (
-              <RequirementEntry
-                issueContext={issueContext}
-                workflowState={workflowState}
-                onWorkflowStateChange={setWorkflowState}
-              />
-            ) : label === 'Product Context' ? (
-              <ProductContextTab issueContext={issueContext} workflowState={workflowState} />
-            ) : label === 'Solution' ? (
-              <SolutionTab issueContext={issueContext} workflowState={workflowState} />
-            ) : label === 'Validation' ? (
-              <ValidationTab issueContext={issueContext} workflowState={workflowState} />
-            ) : label === 'Mockup/UI' ? (
-              <MockupUiTab issueContext={issueContext} workflowState={workflowState} />
-            ) : label === 'Development Ready' ? (
-              <DevelopmentReadyTab issueContext={issueContext} workflowState={workflowState} />
-            ) : null}
-          </TabPanel>
+          <Button
+            key={label}
+            appearance={label === activeTab ? 'primary' : 'default'}
+            onClick={() => setActiveTab(label)}
+          >
+            {label}
+          </Button>
         ))}
-      </Tabs>
+      </Inline>
+      {stepContent}
     </Stack>
   );
 };
 
-function RequirementEntry({ issueContext, workflowState, onWorkflowStateChange }) {
+function RequirementEntry({ issueContext, workflowState, onWorkflowStateChange, onContinue }) {
   const [customerNotes, setCustomerNotes] = useState(workflowState?.customerNotes || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -147,6 +160,7 @@ function RequirementEntry({ issueContext, workflowState, onWorkflowStateChange }
       const nextState = await invoke('getWorkflowState', { issueId });
       onWorkflowStateChange(nextState);
       setMessage(`Requirement saved as version ${result.versionId}.`);
+      onContinue();
     } catch (failure) {
       setError(failure?.message || 'Unable to extract the requirement.');
     } finally {
@@ -156,7 +170,6 @@ function RequirementEntry({ issueContext, workflowState, onWorkflowStateChange }
 
   return (
     <Stack>
-      <Heading size="small">Requirement</Heading>
       {issueContext && (
         <Text>Issue details are included automatically. Add any extra customer context below.</Text>
       )}

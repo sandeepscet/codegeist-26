@@ -10,110 +10,87 @@ This guide provides reproducible sample data and a narrated walkthrough for demo
 - Required app: ProductFlow AI installed in the demo Jira site
 - Recommended role: Jira administrator or demo facilitator with transition and app permissions
 
-## Demo Scenario: Smart Release-Readiness Reminder
+## Demo Scenario: Google Sign-In for Acme Portal
 
 ### Customer Need
 
-Enterprise Jira customers lose visibility when a release is approaching and owner sign-off is incomplete. The support and delivery teams currently use spreadsheets and manual Slack reminders. This is inconsistent and difficult to audit.
+Acme Portal is a fictional B2B project-management product. Its customer success team reports that new customers abandon onboarding because they must create and remember another password. The client asks for a familiar **Continue with Google** option, while the security team requires safe account linking and a normal email/password fallback.
 
 ### Proposed Feature
 
-Add a **release-readiness panel** to Jira issues that:
+Add **Google sign-in** to the existing Acme Portal login and registration experience that:
 
-- Summarizes missing release tasks
-- Highlights overdue or unassigned items
-- Suggests the next required action
-- Sends a reminder to the issue assignee once a day
-- Records reminder and approval activity for audit purposes
+- Lets a user sign in or register with a Google account
+- Links an existing account only when the user can prove ownership of both identities
+- Preserves email/password sign-in and account recovery
+- Gives clear outcomes for cancellation, denied consent, and provider errors
+- Avoids creating duplicate accounts and exposes no sensitive account details
 
 ### Demo Constraints
 
-- Keep the demo within the existing Jira issue workflow.
-- Do not introduce external services or custom infrastructure.
-- Use Jira-native fields and comments where possible.
-- Confluence evidence is optional and should be skipped silently if unavailable.
-- The prototype must contain only approved Forge UI component types.
+- Keep the feature within the existing Acme Portal authentication experience.
+- Treat Google as the requested identity provider; do not claim the integration is already configured.
+- Keep the requirement focused on user-visible behavior and security outcomes, not implementation code.
+- Confluence evidence is optional; continue with Jira evidence if Confluence is unavailable.
 
 ## Sample Customer Notes
 
-Use the following notes in the Requirement tab:
+Use the following client request in the Requirement tab. It is intentionally written like meeting notes rather than a finished specification:
 
 ```text
-Customers need an easier way to know whether a Jira issue is ready for release.
+We are losing some trial users during signup because they have to make another password. Please add a "Continue with Google" button to our existing login and registration screens.
 
-Currently, release managers search manually, check spreadsheets, and send reminders
-through Slack. This means some issues miss the launch even when they already have
-an assignee. Stakeholders want a clear summary on the Jira issue rather than another
-dashboard.
+People should be able to use Google for a new account or to sign in to an account they already connected. We already have users with email-and-password accounts, so do not silently make a second account or attach somebody else's Google account just because the email looks similar. If someone wants to connect Google to an existing account, make them prove they control that account first.
 
-Must have:
-- One place to see the release checklist status
-- Missing items grouped as blockers and warnings
-- Assignment of each checklist item to a Jira user
-- A reminder that appears in the activity timeline
-- A one-time or daily reminder option
-- Clear labels for overdue, complete, and not started
+Keep the current email/password option and password recovery. If Google sign-in is cancelled, unavailable, or denied, explain what happened and let the person try again or use the existing sign-in method. Do not show whether an email address belongs to an account on our service.
 
-Nice to have:
-- Suggested next action
-- Summary suitable for posting in a Jira comment
-- Links back to the source Jira issues
+We need a clear way to disconnect Google later without locking someone out if they still have a password. We also need sign-in and account-linking activity to be auditable without storing Google passwords or unnecessary profile data.
 
-Constraints:
-- The feature must work inside Jira
-- It should not require users to install a separate tool
-- Permission-sensitive details must not be exposed
-- Large issue lists should be paginated
-- Each release reminder should be auditable
-
-Success metrics:
-- 30% fewer missed release items
-- 50% faster release-readiness review
-- Zero unapproved status changes
+Success means fewer signup drop-offs, no duplicate accounts caused by Google sign-in, no account takeover through unsafe linking, and no loss of access for existing users. Please keep this in the current product; do not redesign the whole authentication system.
 ```
 
-## Seeded Jira Evidence Fixture
+## Sample Jira Evidence
 
-Use these issue summaries when Jira discovery is unavailable or for a predictable demo:
+The following are **demo records to create or substitute**, not verified issues in the configured Jira site. Create them in the demo project, or update the keys and URLs to match issues that actually exist. Search by `Google sign-in`, `OAuth`, or `account linking` during Product Context.
 
 ```json
 [
   {
-    "key": "REL-101",
-    "summary": "Add release checklist to delivery issues",
-    "description": "Teams need a Jira-native checklist showing blockers, overdue items, and pending owners.",
+    "key": "AUTH-42",
+    "summary": "Add Google sign-in to account access",
+    "description": "Allow a customer to register or sign in with Google while retaining existing email and password access.",
     "status": "DONE"
   },
   {
-    "key": "REL-118",
-    "summary": "Send overdue task reminders",
-    "description": "Send an auditable reminder to the assignee when a release task is overdue.",
+    "key": "AUTH-57",
+    "summary": "Prevent duplicate accounts during social sign-in",
+    "description": "Define safe behavior when a Google identity has an email matching an existing password account; require proof before linking.",
     "status": "IN REVIEW"
   },
   {
-    "key": "SUP-204",
-    "summary": "Release status summary in issue detail",
-    "description": "Expose a concise release status summary in the Jira issue detail experience.",
-    "status": "IN PROGRESS"
+    "key": "SEC-19",
+    "summary": "Protect identity-provider callback from request forgery",
+    "description": "Authentication callbacks must validate the initiating browser session and reject unsolicited or replayed responses.",
+    "status": "IN REVIEW"
   }
 ]
 ```
 
-## Seeded Confluence Evidence Fixture
+## Sample Confluence Evidence
 
-Use this optional fixture in the Product Context tab:
+These are sample page titles, content, and URL shapes for the demo. The page IDs and paths are illustrative: create equivalent pages in your Confluence site and replace each URL with its real link. If you cannot create pages, paste the excerpts into Product Context as supplied evidence and say that live Confluence search was unavailable.
 
 ```json
 [
   {
-    "title": "Release Management Standard",
-    "excerpt": "A release is ready only when all blockers are resolved, accountable owners are assigned, and the delivery lead has approved the checklist.",
-    "url": "https://codegeist2025sandip.atlassian.net/wiki/spaces/REL/pages/release-standard"
+    "title": "Identity Provider Integration and Account Linking Standard",
+    "excerpt": "Use the identity provider's verified authentication response. Never link an existing account based only on a matching email address. Require an authenticated session or equivalent proof of ownership before linking. Keep the existing sign-in method available until the user confirms the new method works.",
+    "url": "https://codegeist2025sandip.atlassian.net/wiki/spaces/PLAT/pages/100000001/Identity+Provider+Integration+Standard"
   },
   {
-    "title": "Jira Automation Guidelines",
-    "excerpt": "Automations should be auditable, avoid changing issue status automatically, and notify the responsible user directly.",
-    "url": "https://codegeist2025sandip.atlassian.net/wiki/spaces/REL/pages/automation-guidelines"
+    "title": "Authentication Privacy and Audit Guidelines",
+    "excerpt": "Do not reveal whether an email address is registered. Record security-relevant sign-in and account-linking events with minimal necessary metadata. Do not store provider passwords or tokens in application logs. Provide a recovery path when an identity provider is unavailable.",
+    "url": "https://codegeist2025sandip.atlassian.net/wiki/spaces/SEC/pages/100000002/Authentication+Privacy+and+Audit+Guidelines"
   }
 ]
 ```
@@ -125,55 +102,68 @@ Use this optional fixture in the Product Context tab:
 **Prompt:**
 
 ```text
-Extract a structured requirement from the sample customer notes. Include a concise
-problem statement, goals, explicit functional requirements, non-functional
-requirements, constraints, and success metrics. Keep all output grounded in the
-provided notes. Do not invent integrations or implementation details.
+Extract a structured requirement from the Acme Portal client request. Include a
+concise problem statement, goals, explicit functional requirements, non-functional
+requirements, constraints, risks, and success metrics. Keep every statement
+grounded in the notes. Do not invent integrations or implementation details.
 ```
+
+**Example result to look for:** Password-only signup creates onboarding friction; Google is an additional registration and sign-in option; existing-account linking requires proof of ownership, not just a matching email; password sign-in and recovery remain; cancellation and provider errors are recoverable; no account-enumeration clues or unnecessary provider data are exposed; success means fewer drop-offs, no unsafe links, and no existing users locked out.
 
 **Narration:**
 
-> ProductFlow turns unstructured customer notes into an immutable, reviewable requirement version. A new extraction creates a new version, so earlier approvals cannot be silently changed.
+> The client starts with an outcome and a few important security concerns, not a spec. ProductFlow turns that into a reviewable requirement version while keeping the existing login experience in scope.
 
 ### 2. Product Context Tab
 
 **Prompt:**
 
 ```text
-Search existing Jira issues and optional Confluence content for evidence related to
-release readiness, Jira-native summaries, reminders, and accountable owners.
-Recommend reuse, configure, extend, or new. Explain the recommendation and cite
-only the evidence supplied by Jira or Confluence.
+Search Jira for `Google sign-in`, `social login`, `OAuth`, and `account linking`.
+Search optional Confluence pages for identity-provider linking, authentication
+privacy, and audit guidance. Recommend reuse, configure, extend, or new. Explain
+the recommendation and cite only evidence actually returned or pasted into this
+workflow. Treat missing sources as unavailable, not as evidence.
 ```
+
+**Example result to look for:** `extend` the current authentication experience: reuse the existing login and account-recovery flows, add Google as an additional sign-in choice, and require proof of ownership before linking an existing account. Cite `AUTH-42`, `AUTH-57`, `SEC-19`, and the two Confluence pages only if those records are actually available in the demo.
 
 **Narration:**
 
-> ProductFlow checks product context before proposing a solution. Jira and Confluence evidence is saved with the workflow, and Confluence discovery can be skipped when not configured.
+> This is where the demo feels grounded in a real product. We find prior Google sign-in work, a duplicate-account edge case, and security guidance before choosing whether to reuse or extend anything.
 
 ### 3. Solution Tab
 
 **Prompt:**
 
 ```text
-Design a Jira-native solution for the release-readiness reminder feature. Keep it
-implementation-agnostic and use existing Jira issue fields and comments. Describe
-main components, user flow, edge cases, permissions, data behavior, and acceptance
-criteria. Do not provide executable code.
+Design a solution for Google sign-in in Acme Portal. Keep it at product/design
+level; do not provide executable code or claim Google credentials are configured.
+Describe the user flow, account-linking safeguards, cancellation and provider-error
+states, disconnect and recovery behavior, privacy, audit expectations, and
+acceptance criteria. Preserve current email/password access. Cite the supplied
+evidence where relevant.
 ```
+
+**Example result to look for:** A login screen with a clearly labeled **Continue with Google** action alongside the existing method; a new account flow; an existing-account linking flow that asks the user to authenticate first; safe handling for cancellation, denied consent, and provider downtime; a disconnect option that checks another sign-in method remains; and minimal audit events. The solution should not expose whether an email is registered.
 
 **Narration:**
 
-> The solution tab creates a versioned implementation direction. It includes a constrained prototype that can only use safe, approved Forge UI components.
+> The solution is a versioned product direction, not a code dump. We can inspect the important trust boundaries before asking for a mockup.
 
 ### 4. Validation Tab
 
 **Prompt:**
 
 ```text
-Review the current requirement and solution versions and record approval only if
-requirements, constraints, permissions, and edge cases are covered. If feedback is
-needed, identify the exact item that requires correction.
+Compare the current requirement and solution versions. Check Google signup and
+sign-in, ownership proof for existing-account linking, duplicate prevention,
+email/password fallback, disconnect and recovery, privacy, audit, and provider
+failure behavior. Approve only if each requirement is covered and no unsafe
+account-linking assumption remains. Otherwise identify the exact gap.
 ```
+
+**Example reviewer note:** `Approved for requirement v1 and solution v1. Existing accounts are not linked by email match alone; the user must prove control of the existing account. Password sign-in and recovery remain available. Provider cancellation and failure return the user to a safe retry/fallback path.`
 
 **Narration:**
 
@@ -184,46 +174,52 @@ needed, identify the exact item that requires correction.
 **Prompt:**
 
 ```text
-Generate a concise Jira-native mockup for the release-readiness panel. Use only
-safe UI component types and HTTPS-hosted images. Show summary status, blocker and
-warning groups, assignee, next action, and reminder controls. Do not use HTML,
-JavaScript, or unsafe links.
+Generate a concise mockup of the Acme Portal login screen with a **Continue with
+Google** action and the existing email/password option. Show a short privacy-aware
+account-linking confirmation state and a provider-error/retry state. Use only safe
+UI component types and HTTPS-hosted images. Do not use HTML, JavaScript, password
+collection for Google, or unsafe links.
 ```
+
+**Example result to look for:** A clean login view where Google is an additional choice, not a replacement; a separate confirmation step before linking an identity; and a recoverable error message such as “Google sign-in did not finish. Try again or use your existing sign-in method.” Avoid text that confirms whether a particular email is already registered.
 
 **Narration:**
 
-> ProductFlow can generate a mockup only after matching solution validation is approved. The mockup is an immutable version and receives a separate approval.
+> ProductFlow can generate a mockup only after matching solution validation is approved. The login mockup makes account linking and recovery states concrete, and it receives a separate approval.
 
 ### 6. Development Ready Tab
 
 **Prompt:**
 
 ```text
-Generate a developer handoff for the current approved requirement, solution, and
-mockup. Include scope, user story, acceptance criteria, Jira-native implementation
-notes, risks, dependencies, validation checklist, and an unambiguous definition of
-done.
+Generate a developer handoff for the approved Google sign-in requirement, solution,
+and mockup. Include scope, user story, acceptance criteria, product-level identity
+provider considerations, safe account-linking and recovery notes, privacy/audit
+risks, dependencies, a validation checklist, and an unambiguous definition of done.
+Do not include secrets or claim that provider credentials have been configured.
 ```
+
+**Example handoff summary:** `Add Google as an optional sign-in and registration method. Preserve email/password access and recovery. Never link an existing account on email match alone. Require authenticated proof before linking, avoid account-enumeration responses, record minimal security events, and verify disconnect cannot strand the user. Test new users, existing users, cancellation, denied consent, provider outage, duplicate identity, disconnect, and recovery.`
 
 **Narration:**
 
-> The final handoff is available only when the current requirement, solution, and mockup all have matching approvals. ProductFlow posts a Jira comment and attempts the single safe transition to READY FOR DEVELOPMENT.
+> The final handoff is available only when the current requirement, solution, and mockup all have matching approvals. ProductFlow posts a Jira comment and attempts the explicitly matched transition to READY FOR DEVELOPMENT.
 
 ## End-to-End Demo Script
 
 ### Preparation
 
 1. Open `https://codegeist2025sandip.atlassian.net/`.
-2. Create or select a visible demo issue.
+2. Create or select a visible demo issue titled `Add Google sign-in to Acme Portal` and replace `PFLOW-###` with its real key.
 3. Confirm the issue has a TODO-to-READY-FOR-DEVELOPMENT transition path.
 4. Open the issue and confirm the ProductFlow issue panel is visible.
 5. Open the large ProductFlow modal.
 
 ### Step 1 — Requirement
 
-1. Paste the sample customer notes.
+1. Paste the Acme Portal client request above.
 2. Click **Extract Requirement**.
-3. Review the problem, goals, requirements, constraints, and success metrics.
+3. Review the problem, goals, account-linking safeguards, constraints, and success metrics against the example result.
 4. Save or confirm the generated immutable requirement version.
 
 **Say:**
@@ -232,26 +228,24 @@ done.
 
 ### Step 2 — Product Context
 
-1. Run Jira discovery using the demo issue project or JQL.
-2. Review related Jira issues.
-3. Paste or load the Confluence fixture if Confluence is available.
-4. Save the evidence.
-5. Request an approach recommendation.
+1. Run Jira discovery using the demo project or a query for `Google sign-in`, `OAuth`, or `account linking`.
+2. Review `AUTH-42`, `AUTH-57`, and `SEC-19` if those sample issues are created and discoverable.
+3. Search Confluence for the sample page titles or paste their excerpts if live search is unavailable.
+4. Save the evidence and request an approach recommendation.
 
 **Say:**
 
-> Before building, ProductFlow checks prior work and available product knowledge. The recommendation is grounded in evidence and can be `reuse`, `configure`, `extend`, or `new`.
+> Before designing, ProductFlow checks prior work and available product knowledge. In this example we expect `extend`, but the recommendation should follow the evidence actually found.
 
 ### Step 3 — Solution
 
 1. Generate the solution.
-2. Review the main components and acceptance criteria.
-3. Generate the constrained prototype.
-4. Confirm that it renders as native Forge UI.
+2. Review the login, safe linking, fallback, recovery, privacy, and acceptance criteria.
+3. Confirm the solution covers new-user sign-in, existing-account linking, cancellation, recovery, and privacy.
 
 **Say:**
 
-> The solution is a versioned design, not a disposable chat response. The prototype is constrained for security and rendered only with approved Forge components.
+> The solution is a versioned product direction, not a disposable chat response. We review its account-linking and recovery decisions before moving to the visual mockup.
 
 ### Step 4 — Validation
 
@@ -267,7 +261,7 @@ done.
 ### Step 5 — Mockup/UI
 
 1. Generate the mockup from the approved solution.
-2. Review the release-readiness summary and controls.
+2. Review the Google sign-in action, existing login fallback, account-linking confirmation, and provider error state.
 3. Approve the mockup.
 
 **Say:**
@@ -295,7 +289,7 @@ Before the final transition:
 - [ ] Requirement extraction saved successfully
 - [ ] Jira evidence was discovered or the fixture was loaded
 - [ ] Confluence evidence was loaded or the service was confirmed unavailable
-- [ ] Solution and prototype both saved successfully
+- [ ] Solution saved successfully
 - [ ] Requirement and solution approval is valid
 - [ ] Mockup was generated and approved
 - [ ] Mockup approval is still valid
@@ -319,10 +313,10 @@ Before the final transition:
 Suggested recording length: 6–8 minutes.
 
 1. 0:00–0:45 — explain the unstructured customer-feedback problem
-2. 0:45–1:45 — show Requirement and versioning
-3. 1:45–2:45 — show Product Context and evidence
-4. 2:45–4:00 — show Solution and constrained prototype
-5. 4:00–5:00 — show Validation and drift protection
-6. 5:00–6:00 — show Mockup and mockup approval
-7. 6:00–7:15 — show handoff and Jira transition
+2. 0:45–1:45 — show the structured Google sign-in requirement and versioning
+3. 1:45–2:45 — show account-linking Jira evidence and Confluence guidance
+4. 2:45–4:00 — show the solution and account-linking decisions
+5. 4:00–5:00 — show security validation and drift protection
+6. 5:00–6:00 — show the login mockup and its approval
+7. 6:00–7:15 — show the developer handoff and Jira transition
 8. 7:15–8:00 — summarize version integrity and Rovo handoff

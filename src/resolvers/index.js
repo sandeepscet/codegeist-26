@@ -136,9 +136,10 @@ resolver.define('saveCustomerNotes', async (request) => {
 
 resolver.define('generateSolution', async (request) => {
   try {
-    const { issueId, issueKey, requirementVersionId, contextEvidence, createdBy } = request.payload || {};
+    const { issueId, issueKey, requirementVersionId, contextEvidence } = request.payload || {};
     if (!issueId) return { error: 'issueId is required' };
 
+    const createdBy = request.context?.accountId || request.context?.principal?.accountId;
     const result = await solutionService.generateSolution(issueId, requirementVersionId, contextEvidence, createdBy);
     if (result.error) return result;
 
@@ -153,8 +154,9 @@ resolver.define('generateSolution', async (request) => {
 
 resolver.define('generatePrototype', async (request) => {
   try {
-    const { issueId, solutionVersionId, requirementVersionId, createdBy } = request.payload || {};
+    const { issueId, solutionVersionId, requirementVersionId } = request.payload || {};
     if (!issueId) return { error: 'issueId is required' };
+    const createdBy = request.context?.accountId || request.context?.principal?.accountId;
     return solutionService.generatePrototype(issueId, solutionVersionId, requirementVersionId, createdBy);
   } catch (err) {
     return { error: err.message || 'Internal error' };
@@ -195,9 +197,10 @@ resolver.define('recordApproval', async (request) => {
 
 resolver.define('generateMockup', async (request) => {
   try {
-    const { issueId, issueKey, createdBy } = request.payload || {};
+    const { issueId, issueKey } = request.payload || {};
     if (!issueId) return { error: 'issueId is required' };
 
+    const createdBy = request.context?.accountId || request.context?.principal?.accountId;
     const result = await mockupService.generateMockup(issueId, createdBy);
     if (result.error) return result;
 
@@ -212,9 +215,10 @@ resolver.define('generateMockup', async (request) => {
 
 resolver.define('saveMockupVersion', async (request) => {
   try {
-    const { issueId, issueKey, mockupData, createdBy } = request.payload || {};
+    const { issueId, issueKey, mockupData } = request.payload || {};
     if (!issueId) return { error: 'issueId is required' };
 
+    const createdBy = request.context?.accountId || request.context?.principal?.accountId;
     const result = await mockupService.saveMockupVersion(issueId, mockupData, createdBy);
     if (result.error) return result;
 
@@ -229,14 +233,24 @@ resolver.define('saveMockupVersion', async (request) => {
 
 resolver.define('recordMockupApproval', async (request) => {
   try {
-    const { issueId, reviewerId, reviewerName, decision, feedback } = request.payload || {};
+    const { issueId, decision, feedback } = request.payload || {};
     if (!issueId) return { error: 'issueId is required' };
+    const reviewerId = request.context?.accountId || request.context?.principal?.accountId;
     return mockupService.recordMockupApproval(issueId, {
       reviewerId,
-      reviewerName,
       decision,
       feedback
     });
+  } catch (err) {
+    return { error: err.message || 'Internal error' };
+  }
+});
+
+resolver.define('completeMockupStep', async (request) => {
+  try {
+    const { issueId, mockupUrl, noMockupRequired } = request.payload || {};
+    const reviewerId = request.context?.accountId || request.context?.principal?.accountId;
+    return mockupService.completeMockupStep(issueId, { mockupUrl, noMockupRequired }, reviewerId);
   } catch (err) {
     return { error: err.message || 'Internal error' };
   }
@@ -286,6 +300,22 @@ resolver.define('postHandoffToJira', async (request) => {
     const { transitionWarning } = await fireTransition(issueKey, STATUS_READY_FOR_DEVELOPMENT);
 
     return transitionWarning ? { ...result, transitionWarning } : result;
+  } catch (err) {
+    return { error: err.message || 'Internal error' };
+  }
+});
+
+resolver.define('updateHandoffDescription', async (request) => {
+  try {
+    const { issueId, issueKey, handoff } = request.payload || {};
+    if (!issueId || !issueKey) return { error: 'issueId and issueKey are required' };
+
+    return developmentReadyService.updateIssueDescription(
+      issueId,
+      issueKey,
+      handoff,
+      request.context?.accountId || request.context?.principal?.accountId
+    );
   } catch (err) {
     return { error: err.message || 'Internal error' };
   }

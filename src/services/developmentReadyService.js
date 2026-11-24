@@ -201,6 +201,50 @@ export async function generateHandoff(issueId, createdBy) {
 // postHandoffToJira — write Jira comment with handoff (Req 9.5)
 // ---------------------------------------------------------------------------
 
+function buildHandoffDocument(handoff) {
+  const content = [{
+    type: 'heading',
+    attrs: { level: 2 },
+    content: [{ type: 'text', text: 'Development Handoff' }]
+  }];
+
+  const addBulletSection = (title, items) => {
+    if (!items?.length) return;
+    content.push({
+      type: 'heading',
+      attrs: { level: 3 },
+      content: [{ type: 'text', text: title }]
+    });
+    content.push({
+      type: 'bulletList',
+      content: items.map((item) => ({
+        type: 'listItem',
+        content: [{
+          type: 'paragraph',
+          content: [{ type: 'text', text: item }]
+        }]
+      }))
+    });
+  };
+
+  addBulletSection('Acceptance Criteria', handoff.acceptanceCriteria);
+  if (handoff.implementationNotes) {
+    content.push({
+      type: 'heading',
+      attrs: { level: 3 },
+      content: [{ type: 'text', text: 'Implementation Notes' }]
+    });
+    content.push({
+      type: 'paragraph',
+      content: [{ type: 'text', text: handoff.implementationNotes }]
+    });
+  }
+  addBulletSection('Open Questions', handoff.openQuestions);
+  addBulletSection('Risks', handoff.risks);
+
+  return { type: 'doc', version: 1, content };
+}
+
 /**
  * Posts a Jira comment containing the handoff document in Atlassian Document
  * Format (ADF).
@@ -215,91 +259,8 @@ export async function postHandoffToJira(issueId, issueKey, handoff, actorId) {
   if (!issueKey) return { error: 'issueKey is required' };
   if (!handoff) return { error: 'handoff is required' };
 
-  // Build ADF body from handoff fields
-  const adfContent = [];
-
-  adfContent.push({
-    type: 'heading',
-    attrs: { level: 2 },
-    content: [{ type: 'text', text: 'Development Handoff' }]
-  });
-
-  // Acceptance criteria
-  if (handoff.acceptanceCriteria && handoff.acceptanceCriteria.length > 0) {
-    adfContent.push({
-      type: 'heading',
-      attrs: { level: 3 },
-      content: [{ type: 'text', text: 'Acceptance Criteria' }]
-    });
-    adfContent.push({
-      type: 'bulletList',
-      content: handoff.acceptanceCriteria.map((criterion) => ({
-        type: 'listItem',
-        content: [{
-          type: 'paragraph',
-          content: [{ type: 'text', text: criterion }]
-        }]
-      }))
-    });
-  }
-
-  // Implementation notes
-  if (handoff.implementationNotes) {
-    adfContent.push({
-      type: 'heading',
-      attrs: { level: 3 },
-      content: [{ type: 'text', text: 'Implementation Notes' }]
-    });
-    adfContent.push({
-      type: 'paragraph',
-      content: [{ type: 'text', text: handoff.implementationNotes }]
-    });
-  }
-
-  // Open questions
-  if (handoff.openQuestions && handoff.openQuestions.length > 0) {
-    adfContent.push({
-      type: 'heading',
-      attrs: { level: 3 },
-      content: [{ type: 'text', text: 'Open Questions' }]
-    });
-    adfContent.push({
-      type: 'bulletList',
-      content: handoff.openQuestions.map((q) => ({
-        type: 'listItem',
-        content: [{
-          type: 'paragraph',
-          content: [{ type: 'text', text: q }]
-        }]
-      }))
-    });
-  }
-
-  // Risks
-  if (handoff.risks && handoff.risks.length > 0) {
-    adfContent.push({
-      type: 'heading',
-      attrs: { level: 3 },
-      content: [{ type: 'text', text: 'Risks' }]
-    });
-    adfContent.push({
-      type: 'bulletList',
-      content: handoff.risks.map((risk) => ({
-        type: 'listItem',
-        content: [{
-          type: 'paragraph',
-          content: [{ type: 'text', text: risk }]
-        }]
-      }))
-    });
-  }
-
   const body = {
-    body: {
-      type: 'doc',
-      version: 1,
-      content: adfContent
-    }
+    body: buildHandoffDocument(handoff)
   };
 
   try {
@@ -330,5 +291,41 @@ export async function postHandoffToJira(issueId, issueKey, handoff, actorId) {
     return { ok: true };
   } catch (err) {
     return { error: `Failed to post Jira comment: ${err.message}` };
+  }
+}
+
+/**
+ * Replaces the Jira issue description with the generated handoff document.
+ * @returns {Promise<{ ok: true } | { error: string }>}
+ */
+export async function updateIssueDescription(issueId, issueKey, handoff, actorId) {
+  if (!issueKey) return { error: 'issueKey is required' };
+  if (!handoff) return { error: 'handoff is required' };
+
+  try {
+    const response = await asUser().requestJira(
+      route`/rest/api/3/issue/${issueKey}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ fields: { description: buildHandoffDocument(handoff) } }),
+        headers: { 'Content-Type': 'application/json' }
+      }
+    );
+
+    if (!response.ok) {
+      return { error: `Failed to update Jira description: HTTP ${response.status}` };
+    }
+
+    if (issueId) {
+      try {
+        await appendActivity(issueId, 'handoff_updated_issue_description', actorId || null, { issueKey });
+      } catch (_) {
+        // non-fatal
+      }
+    }
+
+    return { ok: true };
+  } catch (err) {
+    return { error: `Failed to update Jira description: ${err.message}` };
   }
 }
